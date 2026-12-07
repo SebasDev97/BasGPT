@@ -6,8 +6,8 @@ It is meant to run on your own machine. `/api/chat` has no authentication (only 
 
 ## Requirements
 
-- PHP 8.3 or newer, with Composer
-- Node.js
+- PHP 8.5 or newer, with Composer
+- Node.js 24 or newer (see `.nvmrc`)
 - Ollama running with `qwen3.5:9b` pulled (`ollama pull qwen3.5:9b`), or any other model set in `OLLAMA_MODEL`
 
 ## First run
