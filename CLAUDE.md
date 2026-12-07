@@ -178,5 +178,4 @@ Narrow every `mixed` value to a real type before using it.
 ### Verification
 After changing any PHP file, run
 `vendor/bin/phpstan analyse --memory-limit=2G`
-(or the project's composer script) and resolve all errors before reporting the task
-done. Do not report a task complete while PHPStan is failing.
+(or the project's composer script) and resolve all errors before reporting the task done. Do not report a task complete while PHPStan is failing.
