@@ -61,9 +61,9 @@ export default function App({
         void chat.open(id);
     }
 
-    async function remove(id: string) {
+    function remove(id: string) {
         if (id === chat.conversationId) newChat();
-        await conversations.remove(id);
+        conversations.remove(id);
     }
 
     return (
@@ -99,7 +99,7 @@ export default function App({
                         activeId={chat.conversationId}
                         error={conversations.error}
                         onOpen={open}
-                        onDelete={(id) => void remove(id)}
+                        onDelete={remove}
                     />
                 )}
 

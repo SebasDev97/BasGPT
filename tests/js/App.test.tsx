@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
-import { act, render, screen, within } from '@testing-library/react';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { act, render, screen, waitFor, within } from '@testing-library/react';
 import userEvent, { type UserEvent } from '@testing-library/user-event';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { Conversation } from '../../resources/js/api/conversationClient';
 import type { ModelClient } from '../../resources/js/api/modelClient';
 import App from '../../resources/js/App';
+import { createQueryClient } from '../../resources/js/lib/queryClient';
 import { type FakeStream, fakeChatClient } from './support/fakeChatClient';
 import { fakeConversationClient, savedConversation, savedExchange } from './support/fakeConversationClient';
 
@@ -19,19 +21,22 @@ interface RenderOptions {
     modelClient?: ModelClient;
 }
 
-/** Render the app and wait until the model list has loaded. */
+/** Render the app and wait until the model and conversation lists have loaded. */
 async function renderApp({ saved = [], modelClient = { list: () => Promise.resolve(MODELS) } }: RenderOptions = {}) {
     conversations = fakeConversationClient(saved);
+    const queryClient = createQueryClient();
     render(
-        <App
-            defaultModel="testmodel:7b"
-            chatClient={chats.client}
-            conversationClient={conversations.client}
-            modelClient={modelClient}
-            defaultSystemPrompt="Be brief."
-        />,
+        <QueryClientProvider client={queryClient}>
+            <App
+                defaultModel="testmodel:7b"
+                chatClient={chats.client}
+                conversationClient={conversations.client}
+                modelClient={modelClient}
+                defaultSystemPrompt="Be brief."
+            />
+        </QueryClientProvider>,
     );
-    await screen.findAllByRole('option');
+    await waitFor(() => expect(queryClient.isFetching()).toBe(0));
 }
 
 beforeEach(() => {

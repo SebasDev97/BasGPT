@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ConversationClient, ConversationSummary } from '../api/conversationClient';
 
 export interface Conversations {
@@ -7,36 +7,30 @@ export interface Conversations {
     error: string | null;
     /** Reload the list. */
     refresh: () => void;
-    remove: (id: string) => Promise<void>;
+    remove: (id: string) => void;
 }
 
-const message = (err: unknown) => (err instanceof Error ? err.message : String(err));
+const QUERY_KEY = ['conversations'];
 
 /** The saved conversations, loaded once and reloaded on request. */
 export function useConversations(client: ConversationClient): Conversations {
-    const [conversations, setConversations] = useState<ConversationSummary[]>([]);
-    const [error, setError] = useState<string | null>(null);
+    const queryClient = useQueryClient();
+    const list = useQuery({ queryKey: QUERY_KEY, queryFn: () => client.list() });
+    const removal = useMutation({
+        mutationFn: (id: string) => client.remove(id),
+        onSuccess: (_, id) =>
+            queryClient.setQueryData<ConversationSummary[]>(QUERY_KEY, (prev = []) => prev.filter((c) => c.id !== id)),
+    });
 
-    const refresh = useCallback(() => {
-        client.list().then(
-            (list) => {
-                setConversations(list);
-                setError(null);
-            },
-            (err: unknown) => setError(message(err)),
-        );
-    }, [client]);
-
-    useEffect(refresh, [refresh]);
-
-    async function remove(id: string): Promise<void> {
-        try {
-            await client.remove(id);
-            setConversations((prev) => prev.filter((c) => c.id !== id));
-        } catch (err) {
-            setError(message(err));
-        }
+    function refresh(): void {
+        removal.reset();
+        void queryClient.invalidateQueries({ queryKey: QUERY_KEY });
     }
 
-    return { conversations, error, refresh, remove };
+    return {
+        conversations: list.data ?? [],
+        error: (removal.error ?? list.error)?.message ?? null,
+        refresh,
+        remove: (id) => removal.mutate(id),
+    };
 }

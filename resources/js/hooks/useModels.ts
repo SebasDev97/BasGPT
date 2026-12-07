@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useQuery } from '@tanstack/react-query';
 import type { ModelClient } from '../api/modelClient';
 
 export interface Models {
@@ -10,23 +10,10 @@ export interface Models {
 
 /** Load the model list once. */
 export function useModels(client: ModelClient, defaultModel: string): Models {
-    const [loaded, setLoaded] = useState<string[]>([]);
-    const [error, setError] = useState<string | null>(null);
+    const { data: loaded = [], error } = useQuery({ queryKey: ['models'], queryFn: () => client.list() });
 
-    useEffect(() => {
-        let cancelled = false;
-        client.list().then(
-            (models) => {
-                if (!cancelled) setLoaded(models);
-            },
-            (err: unknown) => {
-                if (!cancelled) setError(err instanceof Error ? err.message : String(err));
-            },
-        );
-        return () => {
-            cancelled = true;
-        };
-    }, [client]);
-
-    return { models: loaded.includes(defaultModel) ? loaded : [defaultModel, ...loaded], error };
+    return {
+        models: loaded.includes(defaultModel) ? loaded : [defaultModel, ...loaded],
+        error: error?.message ?? null,
+    };
 }
