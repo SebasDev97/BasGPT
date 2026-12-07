@@ -15,7 +15,7 @@ export default function ModelPicker({ models, value, onChange, disabled, error }
             value={value}
             onChange={(e) => onChange(e.target.value)}
             disabled={disabled}
-            className={`cut-sm hud-label h-9 max-w-48 truncate border bg-void px-2 text-cyan outline-none focus:border-cyan disabled:opacity-50 [&_option]:bg-void ${error ? 'border-magenta/50' : 'border-cyan/30'}`}
+            className={`cut-sm hud-label field-sizing-content h-9 max-w-48 truncate border bg-void px-2 text-cyan outline-none focus:border-cyan disabled:opacity-50 sm:max-w-none [&_option]:bg-void ${error ? 'border-magenta/50' : 'border-cyan/30'}`}
         >
             {models.map((model) => (
                 <option key={model} value={model}>
