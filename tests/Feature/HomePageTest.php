@@ -8,6 +8,7 @@ class HomePageTest extends TestCase
 {
     public function test_the_chat_page_passes_its_configuration_to_the_frontend(): void
     {
+        $this->withoutVite();
         config(['services.ollama.model' => 'test-model:7b']);
 
         $response = $this->get(route('home'));
