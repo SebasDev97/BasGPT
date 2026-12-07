@@ -18,7 +18,7 @@
         "prepare": "git rev-parse --git-dir >/dev/null 2>&1 && git config core.hooksPath .githooks || true"
     },
     "devDependencies": {
-        "@babel/core": "^7.29.17",
+        "@babel/core": "^8.1.5",
         "@commitlint/cli": "^21.3.0",
         "@commitlint/config-conventional": "^21.3.0",
         "@eslint/js": "^10.0.1",
