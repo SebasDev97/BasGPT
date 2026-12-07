@@ -37,7 +37,7 @@ return [
 
     'ollama' => [
         'url' => env('OLLAMA_URL', 'http://localhost:11434'),
-        'model' => env('OLLAMA_MODEL', 'qwen3.5:9b'),
+        'model' => env('OLLAMA_MODEL', 'qwen2.5-coder:7b'),
         // Context window in tokens: how much of the conversation the model can see.
         'num_ctx' => (int) env('OLLAMA_NUM_CTX', 8192),
         // Sampling temperature: lower sticks to the likeliest answer, which means

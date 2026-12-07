@@ -9,7 +9,7 @@ It is meant to run on your own machine. The API has no authentication (only a ra
 - PHP 8.5 or newer with the `pdo_pgsql` extension, and Composer
 - PostgreSQL (the app and the tests each use their own database)
 - Node.js 24 or newer (see `.nvmrc`)
-- Ollama running with `qwen3.5:9b` pulled (`ollama pull qwen3.5:9b`), or any other model set in `OLLAMA_MODEL`
+- Ollama running with `qwen2.5-coder:7b` pulled (`ollama pull qwen2.5-coder:7b`), or any other model set in `OLLAMA_MODEL`
 
 ## First run
 
@@ -51,7 +51,7 @@ Set these in `.env` (defaults shown):
 
 ```
 OLLAMA_URL=http://localhost:11434
-OLLAMA_MODEL=qwen3.5:9b
+OLLAMA_MODEL=qwen2.5-coder:7b
 OLLAMA_NUM_CTX=8192          # context window in tokens; higher = longer memory, more GPU memory
 OLLAMA_TEMPERATURE=0.3       # lower = fewer invented details; empty = the model's own default
 OLLAMA_CONNECT_TIMEOUT=5     # seconds
@@ -69,7 +69,7 @@ drop the oldest messages.
 
 ## How it works
 
-- `GET /api/models` lists the models Ollama has pulled: `{ "models": ["qwen3.5:9b", ...] }`, or a 503 when Ollama
+- `GET /api/models` lists the models Ollama has pulled: `{ "models": ["qwen2.5-coder:7b", ...] }`, or a 503 when Ollama
   can't be reached. The header has a picker for them; `OLLAMA_MODEL` is selected at start.
 - Conversations are saved. The sidebar lists them, most recently active first; open one to continue it. "New chat"
   starts a new one, which is saved with its first prompt.
