@@ -63,10 +63,10 @@ class ChatRequest extends FormRequest
      */
     public function chatMessages(): array
     {
-        $messages = array_map(
+        $messages = array_values(array_map(
             fn (array $message): ChatMessage => new ChatMessage(Role::from($message['role']), $message['content']),
             $this->validated('messages'),
-        );
+        ));
 
         if (filled($this->validated('system'))) {
             array_unshift($messages, new ChatMessage(Role::System, $this->validated('system')));

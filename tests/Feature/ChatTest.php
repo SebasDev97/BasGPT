@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Testing\TestResponse;
+use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
 class ChatTest extends TestCase
@@ -159,6 +160,7 @@ class ChatTest extends TestCase
 
     /**
      * @param  array<string, mixed>  $payload
+     * @return TestResponse<Response>
      */
     private function chat(array $payload): TestResponse
     {
@@ -166,6 +168,7 @@ class ChatTest extends TestCase
     }
 
     /**
+     * @param  TestResponse<Response>  $response
      * @return list<array<string, mixed>>
      */
     private function events(TestResponse $response): array

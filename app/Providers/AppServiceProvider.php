@@ -6,6 +6,7 @@ use App\Chat\ChatModel;
 use App\Chat\NdjsonLineReader;
 use App\Chat\Ollama\OllamaChatModel;
 use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Request;
@@ -20,7 +21,7 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(ChatModel::class, function (Application $app): ChatModel {
-            $config = $app['config']->get('services.ollama');
+            $config = $app->make(Repository::class)->get('services.ollama');
 
             return new OllamaChatModel(
                 http: $app->make(HttpFactory::class),
