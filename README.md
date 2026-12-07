@@ -74,6 +74,22 @@ Request size limits are in `config/chat.php`.
 - The whole conversation is sent with every message, so the model remembers earlier messages.
   "New chat" clears it.
 
+### Conversations API
+
+Saved conversations, kept in Postgres. The server keeps the history, so a client only sends the new prompt.
+
+| Request                                  | Does                                                                     |
+| ---------------------------------------- | ------------------------------------------------------------------------ |
+| `GET /api/conversations`                 | Lists conversations, most recently active first                          |
+| `POST /api/conversations`                | Starts an empty conversation (`201`); its first prompt becomes its title |
+| `GET /api/conversations/{id}`            | A conversation with its exchanges                                        |
+| `DELETE /api/conversations/{id}`         | Deletes a conversation and its exchanges (`204`)                         |
+| `POST /api/conversations/{id}/exchanges` | Takes `{ prompt, model, system }` and streams the reply like `/api/chat` |
+
+An exchange is a prompt and its reply, with a `status`: `streaming`, `done`, `stopped` or `failed`. The reply is saved
+as it streams: if the client disconnects, the exchange is saved as `stopped` with what arrived so far. The history sent
+to the model is every `done` or `stopped` exchange that has reply text.
+
 ### Backend (`app/`)
 
 - `Http/Controllers/ChatController` connects the pieces below. `ModelController` serves the model list.
@@ -82,6 +98,8 @@ Request size limits are in `config/chat.php`.
   bound in `Providers/AppServiceProvider`. To use another provider, implement the interface and change the binding.
   `Chat\ModelCatalog` (implemented by `Chat\Ollama\OllamaModelCatalog`) lists the models in the same way.
 - `Http/Responses/NdjsonStreamResponse` writes `Chat\ChatEvent`s to the browser.
+- `Models/Conversation` and `Models/Exchange` store conversations. `Conversation::history()` builds the messages to
+  send. `ExchangeController` streams a reply through `Chat\ReplyRecorder`, which saves it on the exchange as it goes.
 
 ### Frontend (`resources/js/`, TypeScript)
 

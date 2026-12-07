@@ -11,9 +11,12 @@ namespace App\Chat;
  */
 final readonly class ChatEvent
 {
+    /**
+     * @param  string  $text  The chunk, or the error message; empty for done.
+     */
     private function __construct(
-        private string $key,
-        private string|bool $value,
+        public ChatEventType $type,
+        public string $text = '',
     ) {}
 
     /**
@@ -21,7 +24,7 @@ final readonly class ChatEvent
      */
     public static function thinking(string $text): self
     {
-        return new self('thinking', $text);
+        return new self(ChatEventType::Thinking, $text);
     }
 
     /**
@@ -29,7 +32,7 @@ final readonly class ChatEvent
      */
     public static function content(string $text): self
     {
-        return new self('content', $text);
+        return new self(ChatEventType::Content, $text);
     }
 
     /**
@@ -37,7 +40,7 @@ final readonly class ChatEvent
      */
     public static function done(): self
     {
-        return new self('done', true);
+        return new self(ChatEventType::Done);
     }
 
     /**
@@ -45,7 +48,7 @@ final readonly class ChatEvent
      */
     public static function error(string $message): self
     {
-        return new self('error', $message);
+        return new self(ChatEventType::Error, $message);
     }
 
     /**
@@ -53,7 +56,7 @@ final readonly class ChatEvent
      */
     public function isTerminal(): bool
     {
-        return in_array($this->key, ['done', 'error'], true);
+        return $this->type === ChatEventType::Done || $this->type === ChatEventType::Error;
     }
 
     /**
@@ -61,6 +64,9 @@ final readonly class ChatEvent
      */
     public function toArray(): array
     {
-        return [$this->key => $this->value];
+        return match ($this->type) {
+            ChatEventType::Done => ['done' => true],
+            default => [$this->type->value => $this->text],
+        };
     }
 }

@@ -18,6 +18,12 @@ final class NdjsonStreamResponse
     public static function from(Closure $events): StreamedResponse
     {
         return new StreamedResponse(function () use ($events): void {
+            // Keep running when the client disconnects, so the loop below can
+            // stop cleanly and the event stream's cleanup (closing the upstream
+            // request, saving a stopped reply) runs. PHP would otherwise end
+            // the script at the next write.
+            ignore_user_abort(true);
+
             foreach ($events() as $event) {
                 echo json_encode($event->toArray())."\n";
 
