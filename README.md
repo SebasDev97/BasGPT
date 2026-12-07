@@ -79,6 +79,7 @@ composer analyse           # Larastan (PHPStan)
 vendor/bin/pint            # PHP code style
 npm run lint               # ESLint
 npm run types              # TypeScript
+npm test                   # Vitest
 npm run format             # Prettier
 ```
 

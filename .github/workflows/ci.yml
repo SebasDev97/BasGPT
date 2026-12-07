@@ -65,6 +65,9 @@ jobs:
       - name: Type check (TypeScript)
         run: npm run types
 
+      - name: Tests (Vitest)
+        run: npm test
+
       - name: Build
         run: npm run build
 

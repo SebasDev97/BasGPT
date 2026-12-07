@@ -16,5 +16,5 @@
         "skipLibCheck": true,
         "noEmit": true
     },
-    "include": ["resources/js", "vite.config.ts"]
+    "include": ["resources/js", "tests/js", "vite.config.ts", "vitest.config.ts"]
 }
