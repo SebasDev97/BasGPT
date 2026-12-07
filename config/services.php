@@ -40,6 +40,10 @@ return [
         'model' => env('OLLAMA_MODEL', 'qwen3.5:9b'),
         // Context window in tokens: how much of the conversation the model can see.
         'num_ctx' => (int) env('OLLAMA_NUM_CTX', 8192),
+        // Sampling temperature: lower sticks to the likeliest answer, which means
+        // fewer invented details. Leave OLLAMA_TEMPERATURE empty to use the model's
+        // own default (thinking models such as Qwen3 can loop when set too low).
+        'temperature' => is_numeric(env('OLLAMA_TEMPERATURE', 0.3)) ? (float) env('OLLAMA_TEMPERATURE', 0.3) : null,
         // Seconds to wait for a connection to the Ollama server.
         'connect_timeout' => (int) env('OLLAMA_CONNECT_TIMEOUT', 5),
         // Seconds to wait for the next piece of a reply before giving up. Generous,

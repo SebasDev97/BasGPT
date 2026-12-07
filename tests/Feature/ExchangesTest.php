@@ -20,7 +20,11 @@ class ExchangesTest extends TestCase
     {
         parent::setUp();
 
-        config(['services.ollama.url' => 'http://ollama.test/', 'services.ollama.num_ctx' => 4096]);
+        config([
+            'services.ollama.url' => 'http://ollama.test/',
+            'services.ollama.num_ctx' => 4096,
+            'services.ollama.temperature' => 0.2,
+        ]);
     }
 
     public function test_it_streams_the_reply_and_saves_it(): void
@@ -67,7 +71,7 @@ class ExchangesTest extends TestCase
 
         Http::assertSent(fn (Request $request): bool => $request->url() === 'http://ollama.test/api/chat'
             && $request['model'] === 'qwen3.5:9b'
-            && $request['options'] === ['num_ctx' => 4096]
+            && $request['options'] === ['num_ctx' => 4096, 'temperature' => 0.2]
             && $request['messages'] === [
                 ['role' => 'system', 'content' => 'Be brief.'],
                 ['role' => 'user', 'content' => 'One'],
@@ -201,6 +205,51 @@ class ExchangesTest extends TestCase
             ->assertJsonValidationErrors(['prompt' => 'The conversation is too long. Start a new chat.']);
 
         Http::assertNothingSent();
+    }
+
+    public function test_it_leaves_the_temperature_to_the_model_when_none_is_set(): void
+    {
+        config(['services.ollama.temperature' => null]);
+        $this->fakeOllama([['message' => ['content' => 'ok'], 'done' => true]]);
+
+        $this->ask(Conversation::factory()->create(), ['prompt' => 'Hi', 'model' => 'm'])->assertOk();
+
+        Http::assertSent(fn (Request $request): bool => $request['options'] === ['num_ctx' => 4096]);
+    }
+
+    public function test_it_keeps_the_conversation_within_the_context_window(): void
+    {
+        // 4096 - 4000 = 96 tokens for the conversation: 288 characters.
+        config(['chat.reply_tokens' => 4000, 'chat.chars_per_token' => 3]);
+        $conversation = Conversation::factory()->create();
+        Exchange::factory()->for($conversation)->create(['prompt' => 'Earlier', 'content' => str_repeat('x', 280)]);
+        Http::fake();
+
+        $this->ask($conversation, ['prompt' => 'Short', 'model' => 'm'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['prompt' => 'The conversation is too long. Start a new chat.']);
+
+        Http::assertNothingSent();
+    }
+
+    public function test_it_rejects_a_first_prompt_that_does_not_fit_the_context_window(): void
+    {
+        config(['chat.reply_tokens' => 4000, 'chat.chars_per_token' => 3]);
+        Http::fake();
+
+        $this->ask(Conversation::factory()->create(), ['prompt' => str_repeat('x', 289), 'model' => 'm'])
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['prompt' => 'The prompt is too long for the model. Shorten it or the system prompt.']);
+
+        Http::assertNothingSent();
+    }
+
+    public function test_it_accepts_a_conversation_that_exactly_fits_the_context_window(): void
+    {
+        config(['chat.reply_tokens' => 4000, 'chat.chars_per_token' => 3]);
+        $this->fakeOllama([['message' => ['content' => 'ok'], 'done' => true]]);
+
+        $this->ask(Conversation::factory()->create(), ['prompt' => str_repeat('x', 288), 'model' => 'm'])->assertOk();
     }
 
     public function test_it_returns_not_found_for_an_unknown_conversation(): void

@@ -53,9 +53,13 @@ class StoreExchangeRequest extends FormRequest
                     $this->chatMessages(),
                 ));
 
-                if ($totalLength > config()->integer('chat.limits.total_length')) {
-                    $validator->errors()->add('prompt', 'The conversation is too long. Start a new chat.');
+                if ($totalLength <= $this->maxConversationLength()) {
+                    return;
                 }
+
+                $validator->errors()->add('prompt', $this->history() === []
+                    ? 'The prompt is too long for the model. Shorten it or the system prompt.'
+                    : 'The conversation is too long. Start a new chat.');
             },
         ];
     }
@@ -85,6 +89,21 @@ class StoreExchangeRequest extends FormRequest
             ...$this->history(),
             new ChatMessage(Role::User, $this->prompt()),
         ];
+    }
+
+    /**
+     * The most characters the conversation may have: what fits in the model's
+     * context window with room left for the reply, and never more than the
+     * absolute cap. Past the window, Ollama silently drops the oldest messages.
+     */
+    private function maxConversationLength(): int
+    {
+        $promptTokens = max(0, config()->integer('services.ollama.num_ctx') - config()->integer('chat.reply_tokens'));
+
+        return min(
+            config()->integer('chat.limits.total_length'),
+            $promptTokens * config()->integer('chat.chars_per_token'),
+        );
     }
 
     /**

@@ -24,12 +24,14 @@ class AppServiceProvider extends ServiceProvider
     {
         $this->app->bind(ChatModel::class, function (Application $app): ChatModel {
             $config = $app->make(Repository::class);
+            $temperature = $config->get('services.ollama.temperature');
 
             return new OllamaChatModel(
                 http: $app->make(HttpFactory::class),
                 reader: $app->make(NdjsonLineReader::class),
                 baseUrl: rtrim($config->string('services.ollama.url'), '/'),
                 contextSize: $config->integer('services.ollama.num_ctx'),
+                temperature: is_float($temperature) ? $temperature : null,
                 connectTimeout: $config->integer('services.ollama.connect_timeout'),
                 readTimeout: $config->integer('services.ollama.read_timeout'),
             );

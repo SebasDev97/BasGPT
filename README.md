@@ -53,15 +53,19 @@ Set these in `.env` (defaults shown):
 OLLAMA_URL=http://localhost:11434
 OLLAMA_MODEL=qwen3.5:9b
 OLLAMA_NUM_CTX=8192          # context window in tokens; higher = longer memory, more GPU memory
+OLLAMA_TEMPERATURE=0.3       # lower = fewer invented details; empty = the model's own default
 OLLAMA_CONNECT_TIMEOUT=5     # seconds
 OLLAMA_READ_TIMEOUT=300      # seconds to wait for the next piece of a reply
 OLLAMA_LIST_TIMEOUT=10       # seconds to wait for the model list
 
 CHAT_REQUESTS_PER_MINUTE=30
+CHAT_REPLY_TOKENS=2048       # context tokens kept free for the reply
 CHAT_SYSTEM_PROMPT_PATH=     # defaults to resources/prompts/default-system.md
 ```
 
-Request size limits are in `config/chat.php`.
+Request size limits are in `config/chat.php`. A conversation must fit in `OLLAMA_NUM_CTX` minus `CHAT_REPLY_TOKENS`
+(estimated at 3 characters per token); past that the app asks for a new chat, because Ollama would otherwise silently
+drop the oldest messages.
 
 ## How it works
 

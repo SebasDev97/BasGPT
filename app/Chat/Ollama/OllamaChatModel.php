@@ -17,11 +17,15 @@ use Throwable;
  */
 final class OllamaChatModel implements ChatModel
 {
+    /**
+     * @param  float|null  $temperature  Null leaves it to the model's own default.
+     */
     public function __construct(
         private readonly HttpFactory $http,
         private readonly NdjsonLineReader $reader,
         private readonly string $baseUrl,
         private readonly int $contextSize,
+        private readonly ?float $temperature,
         private readonly int $connectTimeout,
         private readonly int $readTimeout,
     ) {}
@@ -78,11 +82,25 @@ final class OllamaChatModel implements ChatModel
                 'model' => $model,
                 'messages' => array_map(fn (ChatMessage $message): array => $message->toArray(), $messages),
                 'stream' => true,
-                'options' => ['num_ctx' => $this->contextSize],
+                'options' => $this->options(),
             ])
             ->throw()
             ->toPsrResponse()
             ->getBody();
+    }
+
+    /**
+     * @return array{num_ctx: int, temperature?: float}
+     */
+    private function options(): array
+    {
+        $options = ['num_ctx' => $this->contextSize];
+
+        if ($this->temperature !== null) {
+            $options['temperature'] = $this->temperature;
+        }
+
+        return $options;
     }
 
     /**
