@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { ChatClient } from './api/chatClient';
 import Composer from './components/Composer';
 import Header from './components/Header';
 import JumpToLatest from './components/JumpToLatest';
@@ -6,16 +7,17 @@ import MessageList from './components/MessageList';
 import SettingsPanel from './components/SettingsPanel';
 import { useChat } from './hooks/useChat';
 import { useFollowScroll } from './hooks/useFollowScroll';
+import type { ModelNames } from './lib/model';
 
-/**
- * @param {object} props
- * @param {{ label: string, short: string }} props.model  display names (lib/model.js)
- * @param {{ stream: Function }} props.chatClient          from api/chatClient.js
- * @param {string} props.defaultSystemPrompt
- */
-export default function App({ model, chatClient, defaultSystemPrompt }) {
+interface AppProps {
+    model: ModelNames;
+    chatClient: ChatClient;
+    defaultSystemPrompt: string;
+}
+
+export default function App({ model, chatClient, defaultSystemPrompt }: AppProps) {
     const chat = useChat(chatClient);
-    const scroll = useFollowScroll();
+    const { ref: scrollRef, following, follow, handlers: scrollHandlers } = useFollowScroll();
     const [input, setInput] = useState('');
     const [systemPrompt, setSystemPrompt] = useState(defaultSystemPrompt);
     const [showSettings, setShowSettings] = useState(false);
@@ -24,8 +26,8 @@ export default function App({ model, chatClient, defaultSystemPrompt }) {
         const prompt = input.trim();
         if (!prompt || chat.streaming) return;
         setInput('');
-        scroll.follow();
-        chat.send(prompt, systemPrompt);
+        follow();
+        void chat.send(prompt, systemPrompt);
     }
 
     function newChat() {
@@ -35,7 +37,11 @@ export default function App({ model, chatClient, defaultSystemPrompt }) {
 
     return (
         <div className="relative flex h-full flex-col">
-            <Header settingsOpen={showSettings} onToggleSettings={() => setShowSettings((s) => !s)} onNewChat={newChat} />
+            <Header
+                settingsOpen={showSettings}
+                onToggleSettings={() => setShowSettings((s) => !s)}
+                onNewChat={newChat}
+            />
 
             {showSettings && (
                 <SettingsPanel
@@ -45,13 +51,15 @@ export default function App({ model, chatClient, defaultSystemPrompt }) {
                 />
             )}
 
-            <main ref={scroll.ref} {...scroll.handlers} className="relative flex-1 overflow-y-auto [overflow-anchor:none]">
+            <main
+                ref={scrollRef}
+                {...scrollHandlers}
+                className="relative flex-1 overflow-y-auto [overflow-anchor:none]"
+            >
                 <MessageList exchanges={chat.exchanges} streaming={chat.streaming} model={model} />
             </main>
 
-            {!scroll.following && chat.exchanges.length > 0 && (
-                <JumpToLatest streaming={chat.streaming} onClick={scroll.follow} />
-            )}
+            {!following && chat.exchanges.length > 0 && <JumpToLatest streaming={chat.streaming} onClick={follow} />}
 
             <Composer value={input} onChange={setInput} onSend={send} onStop={chat.stop} streaming={chat.streaming} />
         </div>

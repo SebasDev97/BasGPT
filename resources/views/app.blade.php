@@ -6,7 +6,7 @@
     <title>{{ config('app.name', 'BasGPT') }}</title>
     @fonts
     @viteReactRefresh
-    @vite(['resources/css/app.css', 'resources/js/app.jsx'])
+    @vite(['resources/css/app.css', 'resources/js/main.tsx'])
 </head>
 <body class="text-[#d6d3e8] antialiased">
     <div

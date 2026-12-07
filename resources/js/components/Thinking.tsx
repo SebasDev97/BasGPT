@@ -1,13 +1,21 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 
 // The model's reasoning: open while it is being streamed, folded away once
 // the answer starts. Click the header to expand or collapse it.
-export default function Thinking({ text, active, seconds }) {
-    const [open, setOpen] = useState(active);
+interface ThinkingProps {
+    text: string;
+    active: boolean;
+    seconds: number | null;
+}
 
-    useEffect(() => {
+export default function Thinking({ text, active, seconds }: ThinkingProps) {
+    const [open, setOpen] = useState(active);
+    const [wasActive, setWasActive] = useState(active);
+
+    if (active !== wasActive) {
+        setWasActive(active);
         setOpen(active);
-    }, [active]);
+    }
 
     return (
         <div className="mb-3">

@@ -1,4 +1,4 @@
-export default function JumpToLatest({ streaming, onClick }) {
+export default function JumpToLatest({ streaming, onClick }: { streaming: boolean; onClick: () => void }) {
     return (
         <div className="pointer-events-none relative z-10 -mt-12 flex h-12 justify-center">
             <button

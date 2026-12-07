@@ -1,32 +1,41 @@
 import { useCallback, useRef, useState } from 'react';
+import type { ChatClient } from '../api/chatClient';
 import {
     appendContent,
     appendThinking,
     buildHistory,
     closeThinking,
     emptyReply,
+    type Exchange,
     markFailed,
     markStopped,
+    type ReplyUpdate,
 } from '../lib/conversation';
 
-/**
- * Conversation state and the send / stop / reset lifecycle.
- * `client` is a chat client from api/chatClient.js.
- */
-export function useChat(client) {
-    const [exchanges, setExchanges] = useState([]);
+export interface Chat {
+    exchanges: Exchange[];
+    streaming: boolean;
+    send: (prompt: string, system?: string) => Promise<void>;
+    stop: () => void;
+    reset: () => void;
+}
+
+/** Conversation state and the send / stop / reset lifecycle. */
+export function useChat(client: ChatClient): Chat {
+    const [exchanges, setExchanges] = useState<Exchange[]>([]);
     const [streaming, setStreaming] = useState(false);
-    const abortRef = useRef(null);
+    const abortRef = useRef<AbortController | null>(null);
     const nextId = useRef(0);
 
     // Updates target an exchange by id, so a late update from a request that
     // was stopped or cleared away is simply ignored.
     const updateReply = useCallback(
-        (id, update) => setExchanges((prev) => prev.map((e) => (e.id === id ? { ...e, reply: update(e.reply) } : e))),
+        (id: number, update: ReplyUpdate) =>
+            setExchanges((prev) => prev.map((e) => (e.id === id ? { ...e, reply: update(e.reply) } : e))),
         [],
     );
 
-    async function send(prompt, system) {
+    async function send(prompt: string, system?: string): Promise<void> {
         if (!prompt || streaming) return;
 
         const id = nextId.current++;
@@ -42,7 +51,8 @@ export function useChat(client) {
                 if (event.content) updateReply(id, appendContent(event.content, Date.now()));
             }
         } catch (err) {
-            updateReply(id, err.name === 'AbortError' ? markStopped : markFailed(err.message));
+            const error = err instanceof Error ? err : new Error(String(err));
+            updateReply(id, error.name === 'AbortError' ? markStopped : markFailed(error.message));
         } finally {
             updateReply(id, closeThinking(Date.now()));
             // Only the current request may end the streaming state.
@@ -53,11 +63,11 @@ export function useChat(client) {
         }
     }
 
-    function stop() {
+    function stop(): void {
         abortRef.current?.abort();
     }
 
-    function reset() {
+    function reset(): void {
         stop();
         abortRef.current = null;
         setStreaming(false);

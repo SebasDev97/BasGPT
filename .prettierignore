@@ -1,0 +1,13 @@
+/public/
+/vendor/
+/storage/
+/bootstrap/cache/
+composer.lock
+package-lock.json
+*.php
+*.blade.php
+codereview.md
+AGENTS.md
+CLAUDE.md
+composer.json
+/resources/prompts/

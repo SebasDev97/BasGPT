@@ -1,4 +1,13 @@
-import { useEffect, useRef, useState } from 'react';
+import {
+    type KeyboardEvent,
+    type PointerEvent,
+    type RefObject,
+    type UIEventHandler,
+    type WheelEvent,
+    useEffect,
+    useRef,
+    useState,
+} from 'react';
 
 // Fraction of the remaining distance scrolled per frame while following.
 const EASING = 0.18;
@@ -6,7 +15,7 @@ const EASING = 0.18;
 const RESUME_THRESHOLD_PX = 8;
 const UP_KEYS = ['ArrowUp', 'PageUp', 'Home'];
 
-function distanceToBottom(el) {
+function distanceToBottom(el: Element): number {
     return el.scrollHeight - el.clientHeight - el.scrollTop;
 }
 
@@ -16,22 +25,35 @@ function distanceToBottom(el) {
  * Easing every frame (instead of jumping on every token) keeps the motion
  * smooth when tokens arrive in bursts.
  */
-export function useFollowScroll() {
-    const ref = useRef(null);
+export interface FollowScroll {
+    ref: RefObject<HTMLElement | null>;
+    following: boolean;
+    follow: () => void;
+    handlers: {
+        onWheel: (e: WheelEvent) => void;
+        onKeyDown: (e: KeyboardEvent) => void;
+        onTouchMove: () => void;
+        onPointerDown: (e: PointerEvent) => void;
+        onScroll: UIEventHandler;
+    };
+}
+
+export function useFollowScroll(): FollowScroll {
+    const ref = useRef<HTMLElement>(null);
     const followRef = useRef(true);
     const [following, setFollowing] = useState(true);
 
-    function setFollow(value) {
+    function setFollow(value: boolean): void {
         followRef.current = value;
         setFollowing(value);
     }
 
-    function unfollow() {
+    function unfollow(): void {
         if (followRef.current) setFollow(false);
     }
 
     useEffect(() => {
-        let frame;
+        let frame: number;
         const tick = () => {
             const el = ref.current;
             if (el && followRef.current) {
@@ -44,13 +66,19 @@ export function useFollowScroll() {
         return () => cancelAnimationFrame(frame);
     }, []);
 
-    const handlers = {
-        onWheel: (e) => e.deltaY < 0 && unfollow(),
-        onKeyDown: (e) => UP_KEYS.includes(e.key) && unfollow(),
+    const handlers: FollowScroll['handlers'] = {
+        onWheel: (e) => {
+            if (e.deltaY < 0) unfollow();
+        },
+        onKeyDown: (e) => {
+            if (UP_KEYS.includes(e.key)) unfollow();
+        },
         onTouchMove: unfollow,
-        onPointerDown: (e) => e.target === e.currentTarget && unfollow(),
-        onScroll: () => {
-            if (!followRef.current && distanceToBottom(ref.current) < RESUME_THRESHOLD_PX) setFollow(true);
+        onPointerDown: (e) => {
+            if (e.target === e.currentTarget) unfollow();
+        },
+        onScroll: (e) => {
+            if (!followRef.current && distanceToBottom(e.currentTarget) < RESUME_THRESHOLD_PX) setFollow(true);
         },
     };
 

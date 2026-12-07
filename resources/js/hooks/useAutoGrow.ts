@@ -1,7 +1,7 @@
-import { useEffect } from 'react';
+import { type RefObject, useEffect } from 'react';
 
 /** Grow a textarea with its content, up to `maxHeight` pixels. */
-export function useAutoGrow(ref, value, maxHeight = 200) {
+export function useAutoGrow(ref: RefObject<HTMLTextAreaElement | null>, value: string, maxHeight = 200): void {
     useEffect(() => {
         const el = ref.current;
         if (!el) return;

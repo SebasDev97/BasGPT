@@ -29,7 +29,11 @@ body {
         radial-gradient(ellipse at bottom, rgb(0 240 255 / 0.08), transparent 60%),
         linear-gradient(rgb(0 240 255 / 0.04) 1px, transparent 1px),
         linear-gradient(90deg, rgb(0 240 255 / 0.04) 1px, transparent 1px);
-    background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+    background-size:
+        100% 100%,
+        100% 100%,
+        40px 40px,
+        40px 40px;
 }
 
 /* CRT scanlines over everything */
@@ -58,10 +62,14 @@ body::after {
 }
 
 .neon-cyan {
-    text-shadow: 0 0 6px rgb(0 240 255 / 0.8), 0 0 18px rgb(0 240 255 / 0.4);
+    text-shadow:
+        0 0 6px rgb(0 240 255 / 0.8),
+        0 0 18px rgb(0 240 255 / 0.4);
 }
 .neon-magenta {
-    text-shadow: 0 0 6px rgb(255 42 109 / 0.8), 0 0 18px rgb(255 42 109 / 0.4);
+    text-shadow:
+        0 0 6px rgb(255 42 109 / 0.8),
+        0 0 18px rgb(255 42 109 / 0.4);
 }
 
 /* Glitching title: two colour-shifted copies flicker behind the text */
@@ -88,14 +96,40 @@ body::after {
     animation: glitch-b 2.5s infinite steps(1);
 }
 @keyframes glitch-a {
-    0%, 88%, 100% { transform: translate(0); opacity: 0; }
-    90% { transform: translate(-3px, -1px); opacity: 1; clip-path: inset(10% 0 55% 0); }
-    94% { transform: translate(3px, 1px); opacity: 1; clip-path: inset(40% 0 30% 0); }
+    0%,
+    88%,
+    100% {
+        transform: translate(0);
+        opacity: 0;
+    }
+    90% {
+        transform: translate(-3px, -1px);
+        opacity: 1;
+        clip-path: inset(10% 0 55% 0);
+    }
+    94% {
+        transform: translate(3px, 1px);
+        opacity: 1;
+        clip-path: inset(40% 0 30% 0);
+    }
 }
 @keyframes glitch-b {
-    0%, 84%, 100% { transform: translate(0); opacity: 0; }
-    86% { transform: translate(3px, 1px); opacity: 1; clip-path: inset(60% 0 5% 0); }
-    91% { transform: translate(-2px, 0); opacity: 1; clip-path: inset(25% 0 50% 0); }
+    0%,
+    84%,
+    100% {
+        transform: translate(0);
+        opacity: 0;
+    }
+    86% {
+        transform: translate(3px, 1px);
+        opacity: 1;
+        clip-path: inset(60% 0 5% 0);
+    }
+    91% {
+        transform: translate(-2px, 0);
+        opacity: 1;
+        clip-path: inset(25% 0 50% 0);
+    }
 }
 
 .prose {

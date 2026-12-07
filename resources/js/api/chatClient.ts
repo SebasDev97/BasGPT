@@ -1,9 +1,41 @@
+import type { ChatMessage } from '../lib/conversation';
+
+/** A chunk of a reply: reasoning (thinking models only) or answer text. */
+export interface ChatEvent {
+    thinking?: string;
+    content?: string;
+}
+
+/** One line of the wire format (app/Chat/ChatEvent.php). */
+interface ServerEvent extends ChatEvent {
+    done?: boolean;
+    error?: string;
+}
+
+export interface StreamOptions {
+    messages: ChatMessage[];
+    system?: string;
+    signal?: AbortSignal;
+}
+
+export interface ChatClient {
+    stream(options: StreamOptions): AsyncGenerator<ChatEvent, void>;
+}
+
+interface ChatClientOptions {
+    endpoint: string;
+    fetch?: typeof fetch;
+}
+
 /**
  * Client for POST /api/chat. The server streams newline-delimited JSON:
  * {"thinking": "..."} and {"content": "..."} chunks, then exactly one of
  * {"done": true} or {"error": "..."}.
  */
-export function createChatClient({ endpoint, fetch: fetchImpl = (...args) => window.fetch(...args) }) {
+export function createChatClient({
+    endpoint,
+    fetch: fetchImpl = (...args) => window.fetch(...args),
+}: ChatClientOptions): ChatClient {
     return {
         /**
          * Yields {thinking} and {content} events. Returns when the reply is
@@ -19,10 +51,12 @@ export function createChatClient({ endpoint, fetch: fetchImpl = (...args) => win
             });
             if (!res.ok) throw new Error(await describeHttpError(res));
 
-            for await (const event of readNdjson(res.body)) {
-                if (event.error) throw new Error(event.error);
-                if (event.done) return;
-                yield event;
+            if (res.body) {
+                for await (const event of readNdjson(res.body)) {
+                    if (event.error) throw new Error(event.error);
+                    if (event.done) return;
+                    yield event;
+                }
             }
 
             throw new Error('Connection closed before the reply finished.');
@@ -31,7 +65,7 @@ export function createChatClient({ endpoint, fetch: fetchImpl = (...args) => win
 }
 
 /** Parse a byte stream of newline-delimited JSON into objects. */
-export async function* readNdjson(body) {
+export async function* readNdjson(body: ReadableStream<Uint8Array>): AsyncGenerator<ServerEvent, void> {
     const reader = body.getReader();
     const decoder = new TextDecoder();
     let buffer = '';
@@ -42,7 +76,7 @@ export async function* readNdjson(body) {
         buffer += decoder.decode(value, { stream: true });
 
         const lines = buffer.split('\n');
-        buffer = lines.pop();
+        buffer = lines.pop() ?? '';
         for (const line of lines) {
             if (line.trim()) yield parseLine(line);
         }
@@ -52,18 +86,18 @@ export async function* readNdjson(body) {
     if (buffer.trim()) yield parseLine(buffer);
 }
 
-function parseLine(line) {
+function parseLine(line: string): ServerEvent {
     try {
-        return JSON.parse(line);
+        return JSON.parse(line) as ServerEvent;
     } catch {
         throw new Error('Received an invalid response from the server.');
     }
 }
 
-async function describeHttpError(res) {
+async function describeHttpError(res: Response): Promise<string> {
     if (res.status === 429) return 'Too many requests. Wait a minute and try again.';
     if (res.status === 422) {
-        const body = await res.json().catch(() => null);
+        const body = (await res.json().catch(() => null)) as { message?: string } | null;
         if (body?.message) return body.message;
     }
     return `Server error (${res.status})`;

@@ -1,17 +1,25 @@
-import { useEffect, useRef } from 'react';
+import { type KeyboardEvent, useEffect, useRef } from 'react';
 import { useAutoGrow } from '../hooks/useAutoGrow';
 
 const MAX_INPUT_HEIGHT_PX = 200;
 
-export default function Composer({ value, onChange, onSend, onStop, streaming }) {
-    const inputRef = useRef(null);
+interface ComposerProps {
+    value: string;
+    onChange: (value: string) => void;
+    onSend: () => void;
+    onStop: () => void;
+    streaming: boolean;
+}
+
+export default function Composer({ value, onChange, onSend, onStop, streaming }: ComposerProps) {
+    const inputRef = useRef<HTMLTextAreaElement>(null);
     useAutoGrow(inputRef, value, MAX_INPUT_HEIGHT_PX);
 
     useEffect(() => {
         if (!streaming) inputRef.current?.focus();
     }, [streaming]);
 
-    function onKeyDown(e) {
+    function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>): void {
         if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) {
             e.preventDefault();
             onSend();
@@ -22,7 +30,7 @@ export default function Composer({ value, onChange, onSend, onStop, streaming })
         <footer className="px-5 pt-2 pb-5">
             <div className="cut mx-auto max-w-3xl bg-cyan/30 p-px transition focus-within:bg-cyan focus-within:shadow-[0_0_25px_rgb(0_240_255/0.35)]">
                 <div className="cut flex items-end gap-2 bg-panel p-2">
-                    <span className="py-2 pl-2 text-cyan neon-cyan select-none">&gt;</span>
+                    <span className="neon-cyan py-2 pl-2 text-cyan select-none">&gt;</span>
                     <textarea
                         ref={inputRef}
                         rows={1}

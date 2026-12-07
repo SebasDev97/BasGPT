@@ -1,14 +1,14 @@
-import { Component } from 'react';
+import { Component, type ErrorInfo, type ReactNode } from 'react';
 
 /** Shows a recovery screen instead of a blank page if rendering fails. */
-export default class ErrorBoundary extends Component {
-    state = { error: null };
+export default class ErrorBoundary extends Component<{ children: ReactNode }, { error: Error | null }> {
+    state = { error: null as Error | null };
 
-    static getDerivedStateFromError(error) {
+    static getDerivedStateFromError(error: Error) {
         return { error };
     }
 
-    componentDidCatch(error, info) {
+    componentDidCatch(error: Error, info: ErrorInfo) {
         console.error(error, info.componentStack);
     }
 

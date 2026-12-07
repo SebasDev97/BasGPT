@@ -1,4 +1,4 @@
-export default function UserMessage({ text }) {
+export default function UserMessage({ text }: { text: string }) {
     return (
         <div className="flex flex-col items-end gap-1">
             <span className="hud-label text-magenta/70">user://</span>
