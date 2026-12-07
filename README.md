@@ -82,5 +82,6 @@ npm run types              # TypeScript
 npm run format             # Prettier
 ```
 
-`npm install` enables a pre-commit hook (`.githooks/pre-commit`) that runs these checks on staged files.
+`npm install` enables two git hooks in `.githooks/`: `pre-commit` runs these checks on staged files, and `commit-msg`
+checks that the message follows [Conventional Commits](https://www.conventionalcommits.org/) (`feat: ...`, `fix: ...`).
 CI (`.github/workflows/ci.yml`) runs all of them, plus `composer audit` and `npm audit`, on every push and pull request.

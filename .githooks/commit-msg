@@ -1,0 +1,15 @@
+#!/bin/sh
+#
+# Checks the commit message against Conventional Commits (see commitlint.config.js),
+# e.g. "feat: added larastan level 7". Merge and revert messages are allowed as is.
+# Skip once with `git commit --no-verify`.
+
+. "$(dirname "$0")/_env.sh"
+require_tools node
+
+if [ ! -x node_modules/.bin/commitlint ]; then
+    echo "commit-msg: dependencies missing. Run 'npm install' first." >&2
+    exit 1
+fi
+
+exec node_modules/.bin/commitlint --edit "$1"
