@@ -2,6 +2,7 @@ import Markdown from 'react-markdown';
 import rehypeHighlight from 'rehype-highlight';
 import remarkGfm from 'remark-gfm';
 import { type Reply as ReplyState, thinkingSeconds } from '../lib/conversation';
+import CodeBlock from './CodeBlock';
 import Thinking from './Thinking';
 
 // Raw HTML in model output is not rendered (no rehype-raw): keep it that way.
@@ -32,7 +33,11 @@ export default function Reply({ reply, live, modelShort }: ReplyProps) {
                         <div
                             className={`prose prose-sm max-w-none prose-headings:font-display prose-p:leading-relaxed prose-code:before:content-none prose-code:after:content-none prose-pre:my-3 ${live ? 'streaming' : ''}`}
                         >
-                            <Markdown remarkPlugins={[remarkGfm]} rehypePlugins={[rehypeHighlight]}>
+                            <Markdown
+                                remarkPlugins={[remarkGfm]}
+                                rehypePlugins={[rehypeHighlight]}
+                                components={{ pre: CodeBlock }}
+                            >
                                 {reply.content}
                             </Markdown>
                         </div>
