@@ -6,15 +6,28 @@ It is meant to run on your own machine. `/api/chat` has no authentication (only 
 
 ## Requirements
 
-- PHP 8.5 or newer, with Composer
+- PHP 8.5 or newer with the `pdo_pgsql` extension, and Composer
+- PostgreSQL (the app and the tests each use their own database)
 - Node.js 24 or newer (see `.nvmrc`)
 - Ollama running with `qwen3.5:9b` pulled (`ollama pull qwen3.5:9b`), or any other model set in `OLLAMA_MODEL`
 
 ## First run
 
+Create the database user and the two databases (the credentials match `.env.example` and `phpunit.xml`):
+
+```sh
+sudo -u postgres psql -c "CREATE ROLE basgpt LOGIN PASSWORD 'basgpt'"
+sudo -u postgres createdb -O basgpt basgpt
+sudo -u postgres createdb -O basgpt basgpt_test
+```
+
+Then install and migrate:
+
 ```sh
 composer install
 npm install
+cp .env.example .env && php artisan key:generate
+php artisan migrate
 ```
 
 ## Start

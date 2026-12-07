@@ -16,12 +16,28 @@ jobs:
   php:
     name: PHP
     runs-on: ubuntu-latest
+    # Test database; the credentials match phpunit.xml.
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: basgpt
+          POSTGRES_PASSWORD: basgpt
+          POSTGRES_DB: basgpt_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
     steps:
       - uses: actions/checkout@v7
 
       - uses: shivammathur/setup-php@v2
         with:
           php-version: '8.5'
+          extensions: pdo_pgsql
           coverage: none
 
       - uses: ramsey/composer-install@v4
