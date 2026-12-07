@@ -26,6 +26,8 @@ class ChatRequest extends FormRequest
             'messages.*.role' => ['required', Rule::enum(Role::class)->only([Role::User, Role::Assistant])],
             'messages.*.content' => ['required', 'string', 'max:'.config('chat.limits.message_length')],
             'system' => ['nullable', 'string', 'max:'.config('chat.limits.system_length')],
+            // Not checked against the model list: the model server reports an unknown model itself.
+            'model' => ['nullable', 'string', 'max:200'],
         ];
     }
 
@@ -54,6 +56,16 @@ class ChatRequest extends FormRequest
                 }
             },
         ];
+    }
+
+    /**
+     * The model the user picked, or null for the default.
+     */
+    public function requestedModel(): ?string
+    {
+        $model = $this->validated('model');
+
+        return filled($model) ? $model : null;
     }
 
     /**

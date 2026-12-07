@@ -58,6 +58,14 @@ describe('createChatClient', () => {
         expect(JSON.parse(fetch.mock.calls[0]?.[1]?.body as string)).toEqual({ messages, system: 'Be brief.' });
     });
 
+    it('sends the picked model', async () => {
+        const { client, fetch } = clientReturning(new Response(streamOf('{"done":true}\n')));
+
+        await collect(client.stream({ messages: [], model: 'qwen3.5:9b' }));
+
+        expect(JSON.parse(fetch.mock.calls[0]?.[1]?.body as string)).toMatchObject({ model: 'qwen3.5:9b' });
+    });
+
     it('throws the error event from the server', async () => {
         const { client } = clientReturning(new Response(streamOf('{"content":"Hi"}\n{"error":"out of memory"}\n')));
 

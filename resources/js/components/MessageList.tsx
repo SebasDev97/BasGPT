@@ -1,5 +1,5 @@
 import type { Exchange } from '../lib/conversation';
-import type { ModelNames } from '../lib/model';
+import { describeModel } from '../lib/model';
 import Logo from './Logo';
 import Reply from './Reply';
 import UserMessage from './UserMessage';
@@ -7,7 +7,8 @@ import UserMessage from './UserMessage';
 interface MessageListProps {
     exchanges: Exchange[];
     streaming: boolean;
-    model: ModelNames;
+    /** The model picked for the next message, named on the start screen. */
+    model: string;
 }
 
 export default function MessageList({ exchanges, streaming, model }: MessageListProps) {
@@ -16,7 +17,7 @@ export default function MessageList({ exchanges, streaming, model }: MessageList
             <div className="flex h-full flex-col items-center justify-center gap-5 px-6 text-center">
                 <Logo className="text-5xl sm:text-7xl" glitch />
                 <div className="h-px w-48 bg-gradient-to-r from-transparent via-magenta to-transparent" />
-                <p className="text-xs tracking-[0.35em] text-acid/80 uppercase">{model.label}</p>
+                <p className="text-xs tracking-[0.35em] text-acid/80 uppercase">{describeModel(model).label}</p>
             </div>
         );
     }
@@ -29,7 +30,7 @@ export default function MessageList({ exchanges, streaming, model }: MessageList
                     <Reply
                         reply={exchange.reply}
                         live={streaming && i === exchanges.length - 1}
-                        modelShort={model.short}
+                        modelShort={describeModel(exchange.model).short}
                     />
                 </div>
             ))}

@@ -1,22 +1,28 @@
 import { useState } from 'react';
 import type { ChatClient } from './api/chatClient';
+import type { ModelClient } from './api/modelClient';
 import Composer from './components/Composer';
 import Header from './components/Header';
 import JumpToLatest from './components/JumpToLatest';
 import MessageList from './components/MessageList';
+import ModelPicker from './components/ModelPicker';
 import SettingsPanel from './components/SettingsPanel';
 import { useChat } from './hooks/useChat';
 import { useFollowScroll } from './hooks/useFollowScroll';
-import type { ModelNames } from './lib/model';
+import { useModels } from './hooks/useModels';
 
 interface AppProps {
-    model: ModelNames;
+    /** The model selected at start, e.g. "qwen3.5:9b". */
+    defaultModel: string;
     chatClient: ChatClient;
+    modelClient: ModelClient;
     defaultSystemPrompt: string;
 }
 
-export default function App({ model, chatClient, defaultSystemPrompt }: AppProps) {
+export default function App({ defaultModel, chatClient, modelClient, defaultSystemPrompt }: AppProps) {
     const chat = useChat(chatClient);
+    const { models, error: modelsError } = useModels(modelClient, defaultModel);
+    const [model, setModel] = useState(defaultModel);
     const { ref: scrollRef, following, follow, handlers: scrollHandlers } = useFollowScroll();
     const [input, setInput] = useState('');
     const [systemPrompt, setSystemPrompt] = useState(defaultSystemPrompt);
@@ -27,7 +33,7 @@ export default function App({ model, chatClient, defaultSystemPrompt }: AppProps
         if (!prompt || chat.streaming) return;
         setInput('');
         follow();
-        void chat.send(prompt, systemPrompt);
+        void chat.send(prompt, { model, system: systemPrompt });
     }
 
     function newChat() {
@@ -37,11 +43,15 @@ export default function App({ model, chatClient, defaultSystemPrompt }: AppProps
 
     return (
         <div className="relative flex h-full flex-col">
-            <Header
-                settingsOpen={showSettings}
-                onToggleSettings={() => setShowSettings((s) => !s)}
-                onNewChat={newChat}
-            />
+            <Header settingsOpen={showSettings} onToggleSettings={() => setShowSettings((s) => !s)} onNewChat={newChat}>
+                <ModelPicker
+                    models={models}
+                    value={model}
+                    onChange={setModel}
+                    disabled={chat.streaming}
+                    error={modelsError}
+                />
+            </Header>
 
             {showSettings && (
                 <SettingsPanel

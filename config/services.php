@@ -45,6 +45,8 @@ return [
         // Seconds to wait for the next piece of a reply before giving up. Generous,
         // because loading a large model into memory can take a while.
         'read_timeout' => (int) env('OLLAMA_READ_TIMEOUT', 300),
+        // Seconds to wait for the list of models.
+        'list_timeout' => (int) env('OLLAMA_LIST_TIMEOUT', 10),
     ],
 
 ];

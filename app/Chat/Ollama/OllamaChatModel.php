@@ -21,7 +21,7 @@ final class OllamaChatModel implements ChatModel
         private readonly HttpFactory $http,
         private readonly NdjsonLineReader $reader,
         private readonly string $baseUrl,
-        private readonly string $model,
+        private readonly string $defaultModel,
         private readonly int $contextSize,
         private readonly int $connectTimeout,
         private readonly int $readTimeout,
@@ -31,10 +31,10 @@ final class OllamaChatModel implements ChatModel
      * @param  list<ChatMessage>  $messages
      * @return Generator<int, ChatEvent>
      */
-    public function stream(array $messages): Generator
+    public function stream(array $messages, ?string $model = null): Generator
     {
         try {
-            $body = $this->open($messages);
+            $body = $this->open($messages, $model ?? $this->defaultModel);
         } catch (Throwable $e) {
             report($e);
             yield ChatEvent::error('Could not reach the model server.');
@@ -69,14 +69,14 @@ final class OllamaChatModel implements ChatModel
      *
      * @param  list<ChatMessage>  $messages
      */
-    private function open(array $messages): StreamInterface
+    private function open(array $messages, string $model): StreamInterface
     {
         return $this->http
             ->withOptions(['stream' => true, 'read_timeout' => $this->readTimeout])
             ->connectTimeout($this->connectTimeout)
             ->timeout(0)
             ->post($this->baseUrl.'/api/chat', [
-                'model' => $this->model,
+                'model' => $model,
                 'messages' => array_map(fn (ChatMessage $message): array => $message->toArray(), $messages),
                 'stream' => true,
                 'options' => ['num_ctx' => $this->contextSize],

@@ -1,4 +1,4 @@
-// A conversation is a list of exchanges: { id, prompt, reply }.
+// A conversation is a list of exchanges: { id, prompt, model, reply }.
 // Keeping the prompt and its reply together makes the user/assistant pairing
 // structural instead of relying on array positions.
 
@@ -16,6 +16,8 @@ export interface Reply {
 export interface Exchange {
     id: number;
     prompt: string;
+    /** The model that was asked, e.g. "qwen3.5:9b". */
+    model: string;
     reply: Reply;
 }
 

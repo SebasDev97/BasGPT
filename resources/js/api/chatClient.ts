@@ -15,6 +15,8 @@ interface ServerEvent extends ChatEvent {
 export interface StreamOptions {
     messages: ChatMessage[];
     system?: string;
+    /** The model to answer with; the server's default when left out. */
+    model?: string;
     signal?: AbortSignal;
 }
 
@@ -42,11 +44,11 @@ export function createChatClient({
          * complete; throws on an error, on abort (AbortError), or when the
          * connection closes before the reply finished.
          */
-        async *stream({ messages, system, signal }) {
+        async *stream({ messages, system, model, signal }) {
             const res = await fetchImpl(endpoint, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-                body: JSON.stringify({ messages, system }),
+                body: JSON.stringify({ messages, system, model }),
                 signal,
             });
             if (!res.ok) throw new Error(await describeHttpError(res));

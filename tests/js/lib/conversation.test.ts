@@ -15,7 +15,7 @@ const reply = (fields: Partial<Reply>): Reply => ({ ...emptyReply(), ...fields }
 
 describe('buildHistory', () => {
     it('sends earlier exchanges followed by the new prompt', () => {
-        const history = buildHistory([{ id: 0, prompt: 'Hi', reply: reply({ content: 'Hello' }) }], 'Next');
+        const history = buildHistory([{ id: 0, model: 'm', prompt: 'Hi', reply: reply({ content: 'Hello' }) }], 'Next');
 
         expect(history).toEqual([
             { role: 'user', content: 'Hi' },
@@ -27,9 +27,9 @@ describe('buildHistory', () => {
     it('leaves out failed and empty replies but keeps stopped ones', () => {
         const history = buildHistory(
             [
-                { id: 0, prompt: 'failed', reply: reply({ content: 'part', error: 'boom' }) },
-                { id: 1, prompt: 'empty', reply: reply({ content: '   ' }) },
-                { id: 2, prompt: 'stopped', reply: reply({ content: 'half', stopped: true }) },
+                { id: 0, model: 'm', prompt: 'failed', reply: reply({ content: 'part', error: 'boom' }) },
+                { id: 1, model: 'm', prompt: 'empty', reply: reply({ content: '   ' }) },
+                { id: 2, model: 'm', prompt: 'stopped', reply: reply({ content: 'half', stopped: true }) },
             ],
             'Next',
         );

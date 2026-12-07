@@ -66,6 +66,40 @@ class ChatTest extends TestCase
             ]);
     }
 
+    public function test_it_uses_the_model_the_user_picked(): void
+    {
+        $this->fakeOllama([['message' => ['content' => 'ok'], 'done' => true]]);
+
+        $this->chat([
+            'model' => 'devstral-small-2:24b',
+            'messages' => [['role' => 'user', 'content' => 'Hi']],
+        ])->streamedContent();
+
+        Http::assertSent(fn (Request $request): bool => $request['model'] === 'devstral-small-2:24b');
+    }
+
+    public function test_it_uses_the_configured_model_when_none_is_picked(): void
+    {
+        $this->fakeOllama([['message' => ['content' => 'ok'], 'done' => true]]);
+
+        $this->chat([
+            'model' => '',
+            'messages' => [['role' => 'user', 'content' => 'Hi']],
+        ])->streamedContent();
+
+        Http::assertSent(fn (Request $request): bool => $request['model'] === 'test-model');
+    }
+
+    public function test_it_rejects_an_invalid_model_name(): void
+    {
+        Http::fake();
+
+        $this->chat([
+            'model' => str_repeat('x', 201),
+            'messages' => [['role' => 'user', 'content' => 'Hi']],
+        ])->assertUnprocessable()->assertJsonValidationErrors('model');
+    }
+
     public function test_it_rejects_a_conversation_that_does_not_end_with_the_user(): void
     {
         Http::fake();

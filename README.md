@@ -42,6 +42,7 @@ OLLAMA_MODEL=qwen3.5:9b
 OLLAMA_NUM_CTX=8192          # context window in tokens; higher = longer memory, more GPU memory
 OLLAMA_CONNECT_TIMEOUT=5     # seconds
 OLLAMA_READ_TIMEOUT=300      # seconds to wait for the next piece of a reply
+OLLAMA_LIST_TIMEOUT=10       # seconds to wait for the model list
 
 CHAT_REQUESTS_PER_MINUTE=30
 CHAT_SYSTEM_PROMPT_PATH=     # defaults to resources/prompts/default-system.md
@@ -51,7 +52,10 @@ Request size limits are in `config/chat.php`.
 
 ## How it works
 
-- `POST /api/chat` takes `{ messages: [{ role, content }, ...], system }`. The last message must be from the user.
+- `GET /api/models` lists the models Ollama has pulled: `{ "models": ["qwen3.5:9b", ...] }`, or a 503 when Ollama
+  can't be reached. The header has a picker for them; `OLLAMA_MODEL` is selected at start.
+- `POST /api/chat` takes `{ messages: [{ role, content }, ...], system, model }`. The last message must be from the user;
+  `model` is optional and defaults to `OLLAMA_MODEL`.
   The reply streams back as NDJSON: `{"thinking": "..."}` chunks (thinking models only) and `{"content": "..."}` chunks,
   then exactly one `{"done": true}` or `{"error": "..."}`.
 - The whole conversation is sent with every message, so the model remembers earlier messages.
@@ -59,16 +63,18 @@ Request size limits are in `config/chat.php`.
 
 ### Backend (`app/`)
 
-- `Http/Controllers/ChatController` connects the pieces below.
+- `Http/Controllers/ChatController` connects the pieces below. `ModelController` serves the model list.
 - `Http/Requests/ChatRequest` validates the request and turns it into `Chat\ChatMessage`s.
 - `Chat\ChatModel` is the interface for a language model. `Chat\Ollama\OllamaChatModel` implements it and is
   bound in `Providers/AppServiceProvider`. To use another provider, implement the interface and change the binding.
+  `Chat\ModelCatalog` (implemented by `Chat\Ollama\OllamaModelCatalog`) lists the models in the same way.
 - `Http/Responses/NdjsonStreamResponse` writes `Chat\ChatEvent`s to the browser.
 
 ### Frontend (`resources/js/`, TypeScript)
 
-- `main.tsx` is the composition root: it reads the model name, endpoint and default system prompt from `#root` and passes them in.
+- `main.tsx` is the composition root: it reads the default model, endpoints and default system prompt from `#root` and passes them in.
 - `api/chatClient.ts` handles the HTTP request and stream parsing. `hooks/useChat.ts` holds the conversation state.
+- `api/modelClient.ts` and `hooks/useModels.ts` load the model list for the picker.
 - `lib/` contains pure helpers. `components/` contains the UI.
 
 ## Tests and checks

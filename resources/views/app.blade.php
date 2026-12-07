@@ -13,6 +13,7 @@
         id="root"
         data-model="{{ $model }}"
         data-chat-endpoint="{{ route('chat') }}"
+        data-models-endpoint="{{ route('models') }}"
         data-default-system-prompt="{{ $defaultSystemPrompt }}"
     ></div>
 </body>

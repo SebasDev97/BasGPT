@@ -12,10 +12,15 @@ import {
     type ReplyUpdate,
 } from '../lib/conversation';
 
+export interface SendOptions {
+    model: string;
+    system?: string;
+}
+
 export interface Chat {
     exchanges: Exchange[];
     streaming: boolean;
-    send: (prompt: string, system?: string) => Promise<void>;
+    send: (prompt: string, options: SendOptions) => Promise<void>;
     stop: () => void;
     reset: () => void;
 }
@@ -35,18 +40,18 @@ export function useChat(client: ChatClient): Chat {
         [],
     );
 
-    async function send(prompt: string, system?: string): Promise<void> {
+    async function send(prompt: string, { model, system }: SendOptions): Promise<void> {
         if (!prompt || streaming) return;
 
         const id = nextId.current++;
         const messages = buildHistory(exchanges, prompt);
         const controller = new AbortController();
         abortRef.current = controller;
-        setExchanges((prev) => [...prev, { id, prompt, reply: emptyReply() }]);
+        setExchanges((prev) => [...prev, { id, prompt, model, reply: emptyReply() }]);
         setStreaming(true);
 
         try {
-            for await (const event of client.stream({ messages, system, signal: controller.signal })) {
+            for await (const event of client.stream({ messages, system, model, signal: controller.signal })) {
                 if (event.thinking) updateReply(id, appendThinking(event.thinking, Date.now()));
                 if (event.content) updateReply(id, appendContent(event.content, Date.now()));
             }
