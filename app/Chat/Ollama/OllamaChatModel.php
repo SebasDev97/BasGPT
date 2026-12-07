@@ -1,0 +1,136 @@
+<?php
+
+namespace App\Chat\Ollama;
+
+use App\Chat\ChatEvent;
+use App\Chat\ChatMessage;
+use App\Chat\ChatModel;
+use App\Chat\NdjsonLineReader;
+use Generator;
+use Illuminate\Http\Client\Factory as HttpFactory;
+use JsonException;
+use Psr\Http\Message\StreamInterface;
+use Throwable;
+
+/**
+ * Streams replies from an Ollama server's /api/chat endpoint.
+ */
+final class OllamaChatModel implements ChatModel
+{
+    public function __construct(
+        private readonly HttpFactory $http,
+        private readonly NdjsonLineReader $reader,
+        private readonly string $baseUrl,
+        private readonly string $model,
+        private readonly int $contextSize,
+        private readonly int $connectTimeout,
+        private readonly int $readTimeout,
+    ) {}
+
+    /**
+     * @param  list<ChatMessage>  $messages
+     * @return Generator<int, ChatEvent>
+     */
+    public function stream(array $messages): Generator
+    {
+        try {
+            $body = $this->open($messages);
+        } catch (Throwable $e) {
+            report($e);
+            yield ChatEvent::error('Could not reach the model server.');
+
+            return;
+        }
+
+        // The finally block also runs when the consumer stops early (client
+        // aborted), so Ollama stops generating too.
+        try {
+            foreach ($this->reader->lines($body) as $line) {
+                foreach ($this->translate($this->decode($line)) as $event) {
+                    yield $event;
+
+                    if ($event->isTerminal()) {
+                        return;
+                    }
+                }
+            }
+
+            yield ChatEvent::error('The model server ended the reply unexpectedly.');
+        } catch (JsonException $e) {
+            report($e);
+            yield ChatEvent::error('The model server sent an invalid response.');
+        } finally {
+            $body->close();
+        }
+    }
+
+    /**
+     * Start the request and return the open response body.
+     *
+     * @param  list<ChatMessage>  $messages
+     */
+    private function open(array $messages): StreamInterface
+    {
+        return $this->http
+            ->withOptions(['stream' => true, 'read_timeout' => $this->readTimeout])
+            ->connectTimeout($this->connectTimeout)
+            ->timeout(0)
+            ->post($this->baseUrl.'/api/chat', [
+                'model' => $this->model,
+                'messages' => array_map(fn (ChatMessage $message): array => $message->toArray(), $messages),
+                'stream' => true,
+                'options' => ['num_ctx' => $this->contextSize],
+            ])
+            ->throw()
+            ->toPsrResponse()
+            ->getBody();
+    }
+
+    /**
+     * @return array<string, mixed>
+     *
+     * @throws JsonException
+     */
+    private function decode(string $line): array
+    {
+        $chunk = json_decode($line, true, flags: JSON_THROW_ON_ERROR);
+
+        if (! is_array($chunk)) {
+            throw new JsonException("Expected a JSON object, got: {$line}");
+        }
+
+        return $chunk;
+    }
+
+    /**
+     * Turn one Ollama chunk into the events it carries. Thinking models
+     * stream their reasoning in a separate field before the answer.
+     *
+     * @param  array<string, mixed>  $chunk
+     * @return list<ChatEvent>
+     */
+    private function translate(array $chunk): array
+    {
+        if (isset($chunk['error'])) {
+            return [ChatEvent::error((string) $chunk['error'])];
+        }
+
+        $thinking = (string) ($chunk['message']['thinking'] ?? '');
+        $content = (string) ($chunk['message']['content'] ?? '');
+        $events = [];
+
+        if ($thinking !== '') {
+            $events[] = ChatEvent::thinking($thinking);
+        }
+
+        if ($content !== '') {
+            $events[] = ChatEvent::content($content);
+        }
+
+        if ($chunk['done'] ?? false) {
+            $events[] = ChatEvent::done();
+        }
+
+        return $events;
+    }
+}

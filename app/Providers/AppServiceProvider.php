@@ -1,0 +1,45 @@
+<?php
+
+namespace App\Providers;
+
+use App\Chat\ChatModel;
+use App\Chat\NdjsonLineReader;
+use App\Chat\Ollama\OllamaChatModel;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Http\Client\Factory as HttpFactory;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\ServiceProvider;
+
+class AppServiceProvider extends ServiceProvider
+{
+    /**
+     * Register any application services.
+     */
+    public function register(): void
+    {
+        $this->app->bind(ChatModel::class, function (Application $app): ChatModel {
+            $config = $app['config']->get('services.ollama');
+
+            return new OllamaChatModel(
+                http: $app->make(HttpFactory::class),
+                reader: $app->make(NdjsonLineReader::class),
+                baseUrl: rtrim($config['url'], '/'),
+                model: $config['model'],
+                contextSize: $config['num_ctx'],
+                connectTimeout: $config['connect_timeout'],
+                readTimeout: $config['read_timeout'],
+            );
+        });
+    }
+
+    /**
+     * Bootstrap any application services.
+     */
+    public function boot(): void
+    {
+        RateLimiter::for('chat', fn (Request $request): Limit => Limit::perMinute(config('chat.requests_per_minute'))
+            ->by($request->ip()));
+    }
+}

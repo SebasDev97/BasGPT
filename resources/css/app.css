@@ -1,0 +1,161 @@
+@import 'tailwindcss';
+@import 'highlight.js/styles/tokyo-night-dark.css';
+@plugin '@tailwindcss/typography';
+
+@source '../../storage/framework/views/*.php';
+
+@theme {
+    --font-sans: 'JetBrains Mono', ui-monospace, monospace;
+    --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+    --font-display: 'Orbitron', 'JetBrains Mono', sans-serif;
+
+    --color-void: #05040b;
+    --color-panel: #0c0a18;
+    --color-cyan: #00f0ff;
+    --color-magenta: #ff2a6d;
+    --color-acid: #f5ee30;
+}
+
+html,
+body,
+#root {
+    height: 100%;
+}
+
+body {
+    background-color: var(--color-void);
+    background-image:
+        radial-gradient(ellipse at top, rgb(255 42 109 / 0.12), transparent 60%),
+        radial-gradient(ellipse at bottom, rgb(0 240 255 / 0.08), transparent 60%),
+        linear-gradient(rgb(0 240 255 / 0.04) 1px, transparent 1px),
+        linear-gradient(90deg, rgb(0 240 255 / 0.04) 1px, transparent 1px);
+    background-size: 100% 100%, 100% 100%, 40px 40px, 40px 40px;
+}
+
+/* CRT scanlines over everything */
+body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 50;
+    background: repeating-linear-gradient(to bottom, rgb(0 0 0 / 0.18) 0 1px, transparent 1px 3px);
+}
+
+/* Small uppercase HUD label (message headers, status lines) */
+.hud-label {
+    font-size: 10px;
+    letter-spacing: 0.3em;
+    text-transform: uppercase;
+}
+
+/* Angular cut corners */
+.cut {
+    clip-path: polygon(0 0, calc(100% - 12px) 0, 100% 12px, 100% 100%, 12px 100%, 0 calc(100% - 12px));
+}
+.cut-sm {
+    clip-path: polygon(0 0, calc(100% - 7px) 0, 100% 7px, 100% 100%, 7px 100%, 0 calc(100% - 7px));
+}
+
+.neon-cyan {
+    text-shadow: 0 0 6px rgb(0 240 255 / 0.8), 0 0 18px rgb(0 240 255 / 0.4);
+}
+.neon-magenta {
+    text-shadow: 0 0 6px rgb(255 42 109 / 0.8), 0 0 18px rgb(255 42 109 / 0.4);
+}
+
+/* Glitching title: two colour-shifted copies flicker behind the text */
+.glitch {
+    position: relative;
+}
+.glitch::before,
+.glitch::after {
+    content: attr(data-text);
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+}
+.glitch::before {
+    color: var(--color-magenta);
+    transform: translate(-2px, 0);
+    clip-path: inset(0 0 60% 0);
+    animation: glitch-a 3s infinite steps(1);
+}
+.glitch::after {
+    color: var(--color-cyan);
+    transform: translate(2px, 0);
+    clip-path: inset(55% 0 0 0);
+    animation: glitch-b 2.5s infinite steps(1);
+}
+@keyframes glitch-a {
+    0%, 88%, 100% { transform: translate(0); opacity: 0; }
+    90% { transform: translate(-3px, -1px); opacity: 1; clip-path: inset(10% 0 55% 0); }
+    94% { transform: translate(3px, 1px); opacity: 1; clip-path: inset(40% 0 30% 0); }
+}
+@keyframes glitch-b {
+    0%, 84%, 100% { transform: translate(0); opacity: 0; }
+    86% { transform: translate(3px, 1px); opacity: 1; clip-path: inset(60% 0 5% 0); }
+    91% { transform: translate(-2px, 0); opacity: 1; clip-path: inset(25% 0 50% 0); }
+}
+
+.prose {
+    --tw-prose-body: #d6d3e8;
+    --tw-prose-headings: var(--color-cyan);
+    --tw-prose-bold: #ffffff;
+    --tw-prose-links: var(--color-magenta);
+    --tw-prose-code: var(--color-acid);
+    --tw-prose-bullets: var(--color-magenta);
+    --tw-prose-counters: var(--color-magenta);
+    --tw-prose-quotes: #b9b5d0;
+    --tw-prose-quote-borders: var(--color-magenta);
+    --tw-prose-hr: rgb(0 240 255 / 0.2);
+    --tw-prose-th-borders: rgb(0 240 255 / 0.3);
+    --tw-prose-td-borders: rgb(0 240 255 / 0.12);
+}
+
+.prose pre {
+    background: #07060f;
+    border: 1px solid rgb(0 240 255 / 0.25);
+    border-left: 3px solid var(--color-cyan);
+    border-radius: 0;
+    box-shadow: 0 0 20px rgb(0 240 255 / 0.06) inset;
+}
+
+.prose pre code.hljs {
+    padding: 0;
+    background: transparent;
+}
+
+/* Block cursor while a reply is streaming */
+.streaming > :last-child::after {
+    content: '';
+    display: inline-block;
+    width: 0.6em;
+    height: 1.1em;
+    margin-left: 3px;
+    vertical-align: -0.2em;
+    background: var(--color-cyan);
+    box-shadow: 0 0 8px var(--color-cyan);
+    animation: blink 0.9s steps(2, start) infinite;
+}
+
+@keyframes blink {
+    to {
+        visibility: hidden;
+    }
+}
+
+::selection {
+    background: var(--color-magenta);
+    color: #000;
+}
+
+::-webkit-scrollbar {
+    width: 8px;
+}
+::-webkit-scrollbar-thumb {
+    background: rgb(0 240 255 / 0.25);
+}
+::-webkit-scrollbar-track {
+    background: transparent;
+}
