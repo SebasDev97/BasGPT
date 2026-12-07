@@ -16,6 +16,11 @@ updates:
     groups:
       npm-minor:
         update-types: [minor, patch]
+    ignore:
+      # TypeScript 7 breaks ESLint until typescript-eslint supports it
+      # (its peer range is typescript <6.1.0). Remove this once it does.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: github-actions
     directory: /
