@@ -22,6 +22,7 @@ export default function CodeBlock({ className, children }: CodeBlockProps) {
     const preRef = useRef<HTMLPreElement>(null);
     const [state, setState] = useState<CopyState>('idle');
 
+    // Syncs with: a browser timer that resets the label after copy feedback.
     useEffect(() => {
         if (state === 'idle') return;
         const timer = setTimeout(() => setState('idle'), COPY_FEEDBACK_MS);

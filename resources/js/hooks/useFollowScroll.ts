@@ -52,6 +52,7 @@ export function useFollowScroll(): FollowScroll {
         if (followRef.current) setFollow(false);
     }
 
+    // Syncs with: a requestAnimationFrame loop that eases the container's scroll position.
     useEffect(() => {
         let frame: number;
         const tick = () => {

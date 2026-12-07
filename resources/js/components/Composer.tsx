@@ -15,6 +15,7 @@ export default function Composer({ value, onChange, onSend, onStop, streaming }:
     const inputRef = useRef<HTMLTextAreaElement>(null);
     useAutoGrow(inputRef, value, MAX_INPUT_HEIGHT_PX);
 
+    // Syncs with: DOM focus, so the user can type again once a reply finishes.
     useEffect(() => {
         if (!streaming) inputRef.current?.focus();
     }, [streaming]);
