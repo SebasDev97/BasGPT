@@ -119,3 +119,64 @@ Before relying on a package's API, confirm its installed version:
 - Run `vendor/bin/phpunit` to call the test runner directly. It accepts the same file path and `--filter=testName` arguments.
 
 </laravel-boost-guidelines>
+## PHP / Laravel: Larastan level 9
+
+All PHP code must pass Larastan at level 9 (`phpstan.neon`). Level 9 is strict about
+`mixed`: you may not call methods on it, access properties on it, use it in
+arithmetic/string operations, or pass it where a specific type is expected.
+Narrow every `mixed` value to a real type before using it.
+
+### Typing rules
+- Every method/function has native parameter and return types. Use `void`, `never`,
+  `?T`, and union types as appropriate. No untyped parameters or returns.
+- Every class property has a native type.
+- Arrays and collections always have generic types in PHPDoc:
+  `@param array<string, int> $map`, `@return list<User>`,
+  `@return Collection<int, Order>`, `@var array{id: int, name: string}`.
+  Never leave `array` or `Collection` unparameterized.
+- Eloquent relationships declare generic return types:
+  `@return HasMany<Post, $this>`, `@return BelongsTo<User, $this>`.
+- Models document non-obvious attributes with `@property` / `@property-read`,
+  and use `$casts` / `casts()` so attribute types are known.
+- Query scopes, accessors, and custom builders have explicit generic types.
+
+### Handling Laravel's `mixed` sources
+- Request input: use typed accessors (`$request->string('name')`,
+  `->integer()`, `->boolean()`, `->float()`, `->enum()`, `->date()`) or
+  validated data from a Form Request, not `$request->input()` / `$request->get()`.
+- Config: use `Config::string()`, `Config::integer()`, `Config::boolean()`,
+  `Config::array()` instead of `config()`. Never call `env()` outside `config/`.
+- `json_decode`, cache reads, session reads, external API responses, and
+  `$model->getAttribute()`: narrow with explicit checks (`is_string`, `is_int`,
+  `is_array`, `instanceof`) or a validated DTO before use. Throw or return early on
+  unexpected types.
+- Prefer small typed DTOs / value objects over passing raw associative arrays
+  between layers.
+
+### Forbidden
+- Adding entries to `phpstan-baseline.neon`.
+- Lowering `level`, adding `excludePaths`, or adding `ignoreErrors` patterns in
+  `phpstan.neon`.
+- `@phpstan-ignore` / `@phpstan-ignore-next-line` / `@phpstan-ignore-line`.
+  The only exception is a genuine false positive, and then use the
+  identifier-specific form with a reason:
+  `// @phpstan-ignore argument.type (Larastan doesn't model X; see <link>)`
+  and call it out in your summary.
+- `@var` annotations that assert a type the code does not actually guarantee
+  (e.g. `/** @var User $user */` on a value that could be null). Narrow with a
+  real check instead.
+- Using `mixed` as a declared type to make errors go away. `mixed` is allowed
+  only where the value is truly arbitrary and is immediately narrowed.
+- Silencing with `@` or broad `(string)` / `(int)` casts on `mixed` to satisfy the
+  analyzer.
+
+### Existing code
+- Don't fix unrelated Larastan errors outside the scope of the task. If the
+  baseline contains errors in code you touch, fix those errors and remove the
+  corresponding baseline entries (regenerate the baseline only if it shrinks).
+
+### Verification
+After changing any PHP file, run
+`vendor/bin/phpstan analyse --memory-limit=2G`
+(or the project's composer script) and resolve all errors before reporting the task
+done. Do not report a task complete while PHPStan is failing.
