@@ -65,14 +65,22 @@ Request size limits are in `config/chat.php`.
   bound in `Providers/AppServiceProvider`. To use another provider, implement the interface and change the binding.
 - `Http/Responses/NdjsonStreamResponse` writes `Chat\ChatEvent`s to the browser.
 
-### Frontend (`resources/js/`)
+### Frontend (`resources/js/`, TypeScript)
 
-- `app.jsx` is the composition root: it reads the model name, endpoint and default system prompt from `#root` and passes them in.
-- `api/chatClient.js` handles the HTTP request and stream parsing. `hooks/useChat.js` holds the conversation state.
+- `main.tsx` is the composition root: it reads the model name, endpoint and default system prompt from `#root` and passes them in.
+- `api/chatClient.ts` handles the HTTP request and stream parsing. `hooks/useChat.ts` holds the conversation state.
 - `lib/` contains pure helpers. `components/` contains the UI.
 
-## Tests
+## Tests and checks
 
 ```sh
-php artisan test
+php artisan test           # PHPUnit
+composer analyse           # Larastan (PHPStan)
+vendor/bin/pint            # PHP code style
+npm run lint               # ESLint
+npm run types              # TypeScript
+npm run format             # Prettier
 ```
+
+`npm install` enables a pre-commit hook (`.githooks/pre-commit`) that runs these checks on staged files.
+CI (`.github/workflows/ci.yml`) runs all of them, plus `composer audit` and `npm audit`, on every push and pull request.
