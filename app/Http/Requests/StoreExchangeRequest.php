@@ -30,10 +30,10 @@ class StoreExchangeRequest extends FormRequest
     public function rules(): array
     {
         return [
-            'prompt' => ['required', 'string', 'max:'.config('chat.limits.message_length')],
+            'prompt' => ['required', 'string', 'max:'.config()->integer('chat.limits.message_length')],
             // Not checked against the model list: the model server reports an unknown model itself.
             'model' => ['required', 'string', 'max:200'],
-            'system' => ['nullable', 'string', 'max:'.config('chat.limits.system_length')],
+            'system' => ['nullable', 'string', 'max:'.config()->integer('chat.limits.system_length')],
         ];
     }
 
@@ -53,7 +53,7 @@ class StoreExchangeRequest extends FormRequest
                     $this->chatMessages(),
                 ));
 
-                if ($totalLength > config('chat.limits.total_length')) {
+                if ($totalLength > config()->integer('chat.limits.total_length')) {
                     $validator->errors()->add('prompt', 'The conversation is too long. Start a new chat.');
                 }
             },
@@ -62,12 +62,12 @@ class StoreExchangeRequest extends FormRequest
 
     public function prompt(): string
     {
-        return $this->validated('prompt');
+        return $this->safe()->string('prompt')->value();
     }
 
     public function requestedModel(): string
     {
-        return $this->validated('model');
+        return $this->safe()->string('model')->value();
     }
 
     /**
@@ -78,7 +78,7 @@ class StoreExchangeRequest extends FormRequest
      */
     public function chatMessages(): array
     {
-        $system = $this->validated('system');
+        $system = $this->safe()->string('system')->value();
 
         return [
             ...(filled($system) ? [new ChatMessage(Role::System, $system)] : []),

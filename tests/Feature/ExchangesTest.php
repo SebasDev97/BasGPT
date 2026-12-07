@@ -240,12 +240,17 @@ class ExchangesTest extends TestCase
 
     /**
      * @param  TestResponse<Response>  $response
-     * @return list<array<string, mixed>>
+     * @return list<array<mixed>>
      */
     private function events(TestResponse $response): array
     {
         $lines = array_filter(explode("\n", $response->streamedContent()));
 
-        return array_values(array_map(fn (string $line): array => json_decode($line, true), $lines));
+        return array_values(array_map(function (string $line): array {
+            $event = json_decode($line, true, flags: JSON_THROW_ON_ERROR);
+            $this->assertIsArray($event);
+
+            return $event;
+        }, $lines));
     }
 }

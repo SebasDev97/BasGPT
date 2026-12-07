@@ -86,7 +86,7 @@ final class OllamaChatModel implements ChatModel
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array<mixed>
      *
      * @throws JsonException
      */
@@ -105,17 +105,18 @@ final class OllamaChatModel implements ChatModel
      * Turn one Ollama chunk into the events it carries. Thinking models
      * stream their reasoning in a separate field before the answer.
      *
-     * @param  array<string, mixed>  $chunk
+     * @param  array<mixed>  $chunk
      * @return list<ChatEvent>
      */
     private function translate(array $chunk): array
     {
         if (isset($chunk['error'])) {
-            return [ChatEvent::error((string) $chunk['error'])];
+            return [ChatEvent::error($this->stringField($chunk, 'error') ?: 'The model server reported an error.')];
         }
 
-        $thinking = (string) ($chunk['message']['thinking'] ?? '');
-        $content = (string) ($chunk['message']['content'] ?? '');
+        $message = $chunk['message'] ?? null;
+        $thinking = $this->stringField($message, 'thinking');
+        $content = $this->stringField($message, 'content');
         $events = [];
 
         if ($thinking !== '') {
@@ -131,5 +132,18 @@ final class OllamaChatModel implements ChatModel
         }
 
         return $events;
+    }
+
+    /**
+     * Read a string field from a decoded JSON value, or '' when it is missing
+     * or not a string.
+     */
+    private function stringField(mixed $data, string $key): string
+    {
+        if (! is_array($data) || ! isset($data[$key]) || ! is_string($data[$key])) {
+            return '';
+        }
+
+        return $data[$key];
     }
 }

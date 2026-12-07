@@ -8,7 +8,7 @@ use App\Chat\NdjsonLineReader;
 use App\Chat\Ollama\OllamaChatModel;
 use App\Chat\Ollama\OllamaModelCatalog;
 use Illuminate\Cache\RateLimiting\Limit;
-use Illuminate\Contracts\Config\Repository;
+use Illuminate\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Request;
@@ -23,26 +23,26 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->bind(ChatModel::class, function (Application $app): ChatModel {
-            $config = $app->make(Repository::class)->get('services.ollama');
+            $config = $app->make(Repository::class);
 
             return new OllamaChatModel(
                 http: $app->make(HttpFactory::class),
                 reader: $app->make(NdjsonLineReader::class),
-                baseUrl: rtrim($config['url'], '/'),
-                contextSize: $config['num_ctx'],
-                connectTimeout: $config['connect_timeout'],
-                readTimeout: $config['read_timeout'],
+                baseUrl: rtrim($config->string('services.ollama.url'), '/'),
+                contextSize: $config->integer('services.ollama.num_ctx'),
+                connectTimeout: $config->integer('services.ollama.connect_timeout'),
+                readTimeout: $config->integer('services.ollama.read_timeout'),
             );
         });
 
         $this->app->bind(ModelCatalog::class, function (Application $app): ModelCatalog {
-            $config = $app->make(Repository::class)->get('services.ollama');
+            $config = $app->make(Repository::class);
 
             return new OllamaModelCatalog(
                 http: $app->make(HttpFactory::class),
-                baseUrl: rtrim($config['url'], '/'),
-                connectTimeout: $config['connect_timeout'],
-                timeout: $config['list_timeout'],
+                baseUrl: rtrim($config->string('services.ollama.url'), '/'),
+                connectTimeout: $config->integer('services.ollama.connect_timeout'),
+                timeout: $config->integer('services.ollama.list_timeout'),
             );
         });
     }
@@ -52,7 +52,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        RateLimiter::for('chat', fn (Request $request): Limit => Limit::perMinute(config('chat.requests_per_minute'))
+        RateLimiter::for('chat', fn (Request $request): Limit => Limit::perMinute(config()->integer('chat.requests_per_minute'))
             ->by($request->ip()));
     }
 }
