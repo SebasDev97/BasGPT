@@ -29,7 +29,6 @@ class AppServiceProvider extends ServiceProvider
                 http: $app->make(HttpFactory::class),
                 reader: $app->make(NdjsonLineReader::class),
                 baseUrl: rtrim($config['url'], '/'),
-                defaultModel: $config['model'],
                 contextSize: $config['num_ctx'],
                 connectTimeout: $config['connect_timeout'],
                 readTimeout: $config['read_timeout'],

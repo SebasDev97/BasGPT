@@ -2,41 +2,12 @@ import { describe, expect, it } from 'vitest';
 import {
     appendContent,
     appendThinking,
-    buildHistory,
     closeThinking,
     emptyReply,
     markFailed,
     markStopped,
-    type Reply,
     thinkingSeconds,
 } from '../../../resources/js/lib/conversation';
-
-const reply = (fields: Partial<Reply>): Reply => ({ ...emptyReply(), ...fields });
-
-describe('buildHistory', () => {
-    it('sends earlier exchanges followed by the new prompt', () => {
-        const history = buildHistory([{ id: 0, model: 'm', prompt: 'Hi', reply: reply({ content: 'Hello' }) }], 'Next');
-
-        expect(history).toEqual([
-            { role: 'user', content: 'Hi' },
-            { role: 'assistant', content: 'Hello' },
-            { role: 'user', content: 'Next' },
-        ]);
-    });
-
-    it('leaves out failed and empty replies but keeps stopped ones', () => {
-        const history = buildHistory(
-            [
-                { id: 0, model: 'm', prompt: 'failed', reply: reply({ content: 'part', error: 'boom' }) },
-                { id: 1, model: 'm', prompt: 'empty', reply: reply({ content: '   ' }) },
-                { id: 2, model: 'm', prompt: 'stopped', reply: reply({ content: 'half', stopped: true }) },
-            ],
-            'Next',
-        );
-
-        expect(history.map((m) => m.content)).toEqual(['stopped', 'half', 'Next']);
-    });
-});
 
 describe('reply updates', () => {
     it('appends thinking and starts the timer once', () => {

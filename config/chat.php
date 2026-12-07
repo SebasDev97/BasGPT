@@ -26,7 +26,6 @@ return [
     */
 
     'limits' => [
-        'messages' => (int) env('CHAT_MAX_MESSAGES', 500),
         'message_length' => (int) env('CHAT_MAX_MESSAGE_LENGTH', 50000),
         'system_length' => (int) env('CHAT_MAX_SYSTEM_LENGTH', 10000),
         'total_length' => (int) env('CHAT_MAX_TOTAL_LENGTH', 200000),

@@ -12,7 +12,7 @@
     <div
         id="root"
         data-model="{{ $model }}"
-        data-chat-endpoint="{{ route('chat') }}"
+        data-conversations-endpoint="{{ route('conversations.index') }}"
         data-models-endpoint="{{ route('models') }}"
         data-default-system-prompt="{{ $defaultSystemPrompt }}"
     ></div>

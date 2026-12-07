@@ -20,7 +20,7 @@ class ExchangesTest extends TestCase
     {
         parent::setUp();
 
-        config(['services.ollama.url' => 'http://ollama.test/']);
+        config(['services.ollama.url' => 'http://ollama.test/', 'services.ollama.num_ctx' => 4096]);
     }
 
     public function test_it_streams_the_reply_and_saves_it(): void
@@ -67,6 +67,7 @@ class ExchangesTest extends TestCase
 
         Http::assertSent(fn (Request $request): bool => $request->url() === 'http://ollama.test/api/chat'
             && $request['model'] === 'qwen3.5:9b'
+            && $request['options'] === ['num_ctx' => 4096]
             && $request['messages'] === [
                 ['role' => 'system', 'content' => 'Be brief.'],
                 ['role' => 'user', 'content' => 'One'],
@@ -145,6 +146,34 @@ class ExchangesTest extends TestCase
         $exchange = $conversation->exchanges()->sole();
         $this->assertSame(ExchangeStatus::Failed, $exchange->status);
         $this->assertSame('Could not reach the model server.', $exchange->error);
+    }
+
+    public function test_it_saves_a_reply_that_ends_without_done_as_failed(): void
+    {
+        $conversation = Conversation::factory()->create();
+        $this->fakeOllama([['message' => ['content' => 'Cut'], 'done' => false]]);
+
+        $response = $this->ask($conversation, ['prompt' => 'Hi', 'model' => 'm']);
+
+        $this->assertSame([
+            ['content' => 'Cut'],
+            ['error' => 'The model server ended the reply unexpectedly.'],
+        ], $this->events($response));
+        $this->assertSame(ExchangeStatus::Failed, $conversation->exchanges()->sole()->status);
+    }
+
+    public function test_it_saves_an_invalid_answer_from_the_model_server_as_failed(): void
+    {
+        $conversation = Conversation::factory()->create();
+        Http::fake(['*' => Http::response("{\"message\":{\"content\":\"A\"},\"done\":false}\nnot json\n")]);
+
+        $response = $this->ask($conversation, ['prompt' => 'Hi', 'model' => 'm']);
+
+        $this->assertSame([
+            ['content' => 'A'],
+            ['error' => 'The model server sent an invalid response.'],
+        ], $this->events($response));
+        $this->assertSame('The model server sent an invalid response.', $conversation->exchanges()->sole()->error);
     }
 
     public function test_it_requires_a_prompt_and_a_model(): void

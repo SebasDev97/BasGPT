@@ -15,7 +15,7 @@ class HomePageTest extends TestCase
 
         $response->assertOk()
             ->assertSee('data-model="test-model:7b"', escape: false)
-            ->assertSee('data-chat-endpoint="'.route('chat').'"', escape: false)
+            ->assertSee('data-conversations-endpoint="'.route('conversations.index').'"', escape: false)
             ->assertSee('data-models-endpoint="'.route('models').'"', escape: false)
             ->assertSee('data-default-system-prompt="You are a concise technical assistant', escape: false);
     }

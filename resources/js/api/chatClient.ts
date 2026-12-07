@@ -1,4 +1,4 @@
-import type { ChatMessage } from '../lib/conversation';
+import { describeHttpError } from './http';
 
 /** A chunk of a reply: reasoning (thinking models only) or answer text. */
 export interface ChatEvent {
@@ -13,10 +13,11 @@ interface ServerEvent extends ChatEvent {
 }
 
 export interface StreamOptions {
-    messages: ChatMessage[];
+    conversationId: string;
+    prompt: string;
+    /** The model to answer with, e.g. "qwen3.5:9b". */
+    model: string;
     system?: string;
-    /** The model to answer with; the server's default when left out. */
-    model?: string;
     signal?: AbortSignal;
 }
 
@@ -25,12 +26,14 @@ export interface ChatClient {
 }
 
 interface ChatClientOptions {
+    /** The conversations collection, e.g. "/api/conversations". */
     endpoint: string;
     fetch?: typeof fetch;
 }
 
 /**
- * Client for POST /api/chat. The server streams newline-delimited JSON:
+ * Client for POST /api/conversations/{id}/exchanges: sends a prompt and
+ * streams the reply, which the server saves as it goes. The server streams newline-delimited JSON:
  * {"thinking": "..."} and {"content": "..."} chunks, then exactly one of
  * {"done": true} or {"error": "..."}.
  */
@@ -44,11 +47,11 @@ export function createChatClient({
          * complete; throws on an error, on abort (AbortError), or when the
          * connection closes before the reply finished.
          */
-        async *stream({ messages, system, model, signal }) {
-            const res = await fetchImpl(endpoint, {
+        async *stream({ conversationId, prompt, model, system, signal }) {
+            const res = await fetchImpl(`${endpoint}/${encodeURIComponent(conversationId)}/exchanges`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-                body: JSON.stringify({ messages, system, model }),
+                body: JSON.stringify({ prompt, model, system }),
                 signal,
             });
             if (!res.ok) throw new Error(await describeHttpError(res));
@@ -94,13 +97,4 @@ function parseLine(line: string): ServerEvent {
     } catch {
         throw new Error('Received an invalid response from the server.');
     }
-}
-
-async function describeHttpError(res: Response): Promise<string> {
-    if (res.status === 429) return 'Too many requests. Wait a minute and try again.';
-    if (res.status === 422) {
-        const body = (await res.json().catch(() => null)) as { message?: string } | null;
-        if (body?.message) return body.message;
-    }
-    return `Server error (${res.status})`;
 }

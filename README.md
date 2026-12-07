@@ -2,7 +2,7 @@
 
 A minimal local chat app for Ollama, built with Laravel and React.
 
-It is meant to run on your own machine. `/api/chat` has no authentication (only a rate limit), so don't expose it to a network you don't trust.
+It is meant to run on your own machine. The API has no authentication (only a rate limit on replies), so don't expose it to a network you don't trust.
 
 ## Requirements
 
@@ -67,16 +67,13 @@ Request size limits are in `config/chat.php`.
 
 - `GET /api/models` lists the models Ollama has pulled: `{ "models": ["qwen3.5:9b", ...] }`, or a 503 when Ollama
   can't be reached. The header has a picker for them; `OLLAMA_MODEL` is selected at start.
-- `POST /api/chat` takes `{ messages: [{ role, content }, ...], system, model }`. The last message must be from the user;
-  `model` is optional and defaults to `OLLAMA_MODEL`.
-  The reply streams back as NDJSON: `{"thinking": "..."}` chunks (thinking models only) and `{"content": "..."}` chunks,
-  then exactly one `{"done": true}` or `{"error": "..."}`.
-- The whole conversation is sent with every message, so the model remembers earlier messages.
-  "New chat" clears it.
+- Conversations are saved. The sidebar lists them, most recently active first; open one to continue it. "New chat"
+  starts a new one, which is saved with its first prompt.
+- The server sends the whole conversation to the model with every prompt, so the model remembers earlier messages.
 
 ### Conversations API
 
-Saved conversations, kept in Postgres. The server keeps the history, so a client only sends the new prompt.
+Conversations are kept in Postgres. The server keeps the history, so a client only sends the new prompt.
 
 | Request                                  | Does                                                                     |
 | ---------------------------------------- | ------------------------------------------------------------------------ |
@@ -84,27 +81,34 @@ Saved conversations, kept in Postgres. The server keeps the history, so a client
 | `POST /api/conversations`                | Starts an empty conversation (`201`); its first prompt becomes its title |
 | `GET /api/conversations/{id}`            | A conversation with its exchanges                                        |
 | `DELETE /api/conversations/{id}`         | Deletes a conversation and its exchanges (`204`)                         |
-| `POST /api/conversations/{id}/exchanges` | Takes `{ prompt, model, system }` and streams the reply like `/api/chat` |
+| `POST /api/conversations/{id}/exchanges` | Takes `{ prompt, model, system }` and streams the reply (see below)      |
 
 An exchange is a prompt and its reply, with a `status`: `streaming`, `done`, `stopped` or `failed`. The reply is saved
 as it streams: if the client disconnects, the exchange is saved as `stopped` with what arrived so far. The history sent
 to the model is every `done` or `stopped` exchange that has reply text.
 
+The reply streams back as NDJSON: `{"thinking": "..."}` chunks (thinking models only) and `{"content": "..."}` chunks,
+then exactly one `{"done": true}` or `{"error": "..."}`.
+
 ### Backend (`app/`)
 
-- `Http/Controllers/ChatController` connects the pieces below. `ModelController` serves the model list.
-- `Http/Requests/ChatRequest` validates the request and turns it into `Chat\ChatMessage`s.
+- `Http/Controllers/ExchangeController` connects the pieces below. `ConversationController` and `ModelController`
+  serve the conversations and the model list.
+- `Http/Requests/StoreExchangeRequest` validates a prompt and turns it, with the history, into `Chat\ChatMessage`s.
 - `Chat\ChatModel` is the interface for a language model. `Chat\Ollama\OllamaChatModel` implements it and is
   bound in `Providers/AppServiceProvider`. To use another provider, implement the interface and change the binding.
   `Chat\ModelCatalog` (implemented by `Chat\Ollama\OllamaModelCatalog`) lists the models in the same way.
 - `Http/Responses/NdjsonStreamResponse` writes `Chat\ChatEvent`s to the browser.
-- `Models/Conversation` and `Models/Exchange` store conversations. `Conversation::history()` builds the messages to
-  send. `ExchangeController` streams a reply through `Chat\ReplyRecorder`, which saves it on the exchange as it goes.
+- `Models/Conversation` and `Models/Exchange` store conversations. `Conversation::history()` builds the earlier
+  messages. `Chat\ReplyRecorder` saves a reply on its exchange as it streams.
 
 ### Frontend (`resources/js/`, TypeScript)
 
 - `main.tsx` is the composition root: it reads the default model, endpoints and default system prompt from `#root` and passes them in.
-- `api/chatClient.ts` handles the HTTP request and stream parsing. `hooks/useChat.ts` holds the conversation state.
+- `api/chatClient.ts` sends a prompt and parses the streamed reply. `api/conversationClient.ts` lists, opens and
+  deletes conversations.
+- `hooks/useChat.ts` holds the open conversation: sending, stopping, opening and starting a new one.
+  `hooks/useConversations.ts` holds the sidebar's list.
 - `api/modelClient.ts` and `hooks/useModels.ts` load the model list for the picker.
 - `lib/` contains pure helpers. `components/` contains the UI.
 

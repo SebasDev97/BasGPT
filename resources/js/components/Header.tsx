@@ -3,6 +3,8 @@ import IconButton from './IconButton';
 import Logo from './Logo';
 
 interface HeaderProps {
+    sidebarOpen: boolean;
+    onToggleSidebar: () => void;
     settingsOpen: boolean;
     onToggleSettings: () => void;
     onNewChat: () => void;
@@ -10,10 +12,20 @@ interface HeaderProps {
     children?: ReactNode;
 }
 
-export default function Header({ settingsOpen, onToggleSettings, onNewChat, children }: HeaderProps) {
+export default function Header({
+    sidebarOpen,
+    onToggleSidebar,
+    settingsOpen,
+    onToggleSettings,
+    onNewChat,
+    children,
+}: HeaderProps) {
     return (
         <header className="flex items-center justify-between border-b border-cyan/20 bg-void/70 px-5 py-3 backdrop-blur">
             <div className="flex items-center gap-3">
+                <IconButton label="Conversations" active={sidebarOpen} onClick={onToggleSidebar}>
+                    <path d="M4 6h16M4 12h16M4 18h10" />
+                </IconButton>
                 <span className="size-2 animate-pulse bg-magenta shadow-[0_0_10px_var(--color-magenta)]" />
                 <Logo className="text-lg" />
                 <span className="hud-label hidden text-cyan/50 sm:inline">// NODE ONLINE</span>

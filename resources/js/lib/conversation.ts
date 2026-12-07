@@ -14,38 +14,18 @@ export interface Reply {
 }
 
 export interface Exchange {
-    id: number;
+    /** The saved exchange's id, or a local id while it is being sent. */
+    id: string;
     prompt: string;
     /** The model that was asked, e.g. "qwen3.5:9b". */
     model: string;
     reply: Reply;
 }
 
-/** A message as POST /api/chat accepts it (app/Chat/Role.php, minus system). */
-export interface ChatMessage {
-    role: 'user' | 'assistant';
-    content: string;
-}
-
 export type ReplyUpdate = (reply: Reply) => Reply;
 
 export function emptyReply(): Reply {
     return { content: '', thinking: '', thinkStart: null, thinkEnd: null, stopped: false, error: null };
-}
-
-/**
- * The messages to send for a new prompt: every earlier exchange whose reply
- * has text and did not fail (a reply stopped early is kept as far as it got),
- * then the new prompt.
- */
-export function buildHistory(exchanges: Exchange[], prompt: string): ChatMessage[] {
-    const history: ChatMessage[] = [];
-    for (const { prompt: asked, reply } of exchanges) {
-        if (reply.error || !reply.content.trim()) continue;
-        history.push({ role: 'user', content: asked }, { role: 'assistant', content: reply.content });
-    }
-    history.push({ role: 'user', content: prompt });
-    return history;
 }
 
 export const appendThinking =

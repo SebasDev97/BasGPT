@@ -16,9 +16,11 @@ async function collect<T>(iterable: AsyncIterable<T>): Promise<T[]> {
     return items;
 }
 
+const REQUEST = { conversationId: 'c1', prompt: 'Hi', model: 'm' };
+
 function clientReturning(response: Response) {
     const fetch = vi.fn<typeof globalThis.fetch>(() => Promise.resolve(response));
-    return { fetch, client: createChatClient({ endpoint: '/api/chat', fetch }) };
+    return { fetch, client: createChatClient({ endpoint: '/api/conversations', fetch }) };
 }
 
 describe('readNdjson', () => {
@@ -44,40 +46,44 @@ describe('readNdjson', () => {
 });
 
 describe('createChatClient', () => {
-    it('posts the conversation and yields events until done', async () => {
+    it('posts the prompt to the conversation and yields events until done', async () => {
         const { client, fetch } = clientReturning(
             new Response(streamOf('{"thinking":"Hmm"}\n{"content":"Hi"}\n{"done":true}\n')),
         );
         const signal = new AbortController().signal;
-        const messages = [{ role: 'user' as const, content: 'Hello' }];
 
-        const events = await collect(client.stream({ messages, system: 'Be brief.', signal }));
+        const events = await collect(
+            client.stream({ conversationId: 'c1', prompt: 'Hello', model: 'qwen3.5:9b', system: 'Be brief.', signal }),
+        );
 
         expect(events).toEqual([{ thinking: 'Hmm' }, { content: 'Hi' }]);
-        expect(fetch).toHaveBeenCalledWith('/api/chat', expect.objectContaining({ method: 'POST', signal }));
-        expect(JSON.parse(fetch.mock.calls[0]?.[1]?.body as string)).toEqual({ messages, system: 'Be brief.' });
+        expect(fetch).toHaveBeenCalledWith(
+            '/api/conversations/c1/exchanges',
+            expect.objectContaining({ method: 'POST', signal }),
+        );
+        expect(JSON.parse(fetch.mock.calls[0]?.[1]?.body as string)).toEqual({
+            prompt: 'Hello',
+            model: 'qwen3.5:9b',
+            system: 'Be brief.',
+        });
     });
 
-    it('sends the picked model', async () => {
-        const { client, fetch } = clientReturning(new Response(streamOf('{"done":true}\n')));
+    it('explains a conversation that no longer exists', async () => {
+        const { client } = clientReturning(new Response('', { status: 404 }));
 
-        await collect(client.stream({ messages: [], model: 'qwen3.5:9b' }));
-
-        expect(JSON.parse(fetch.mock.calls[0]?.[1]?.body as string)).toMatchObject({ model: 'qwen3.5:9b' });
+        await expect(collect(client.stream(REQUEST))).rejects.toThrow('This conversation no longer exists.');
     });
 
     it('throws the error event from the server', async () => {
         const { client } = clientReturning(new Response(streamOf('{"content":"Hi"}\n{"error":"out of memory"}\n')));
 
-        await expect(collect(client.stream({ messages: [] }))).rejects.toThrow('out of memory');
+        await expect(collect(client.stream(REQUEST))).rejects.toThrow('out of memory');
     });
 
     it('throws when the connection closes before done', async () => {
         const { client } = clientReturning(new Response(streamOf('{"content":"Hi"}\n')));
 
-        await expect(collect(client.stream({ messages: [] }))).rejects.toThrow(
-            'Connection closed before the reply finished.',
-        );
+        await expect(collect(client.stream(REQUEST))).rejects.toThrow('Connection closed before the reply finished.');
     });
 
     it('uses the validation message for a 422', async () => {
@@ -85,18 +91,18 @@ describe('createChatClient', () => {
             Response.json({ message: 'The conversation is too long.' }, { status: 422 }),
         );
 
-        await expect(collect(client.stream({ messages: [] }))).rejects.toThrow('The conversation is too long.');
+        await expect(collect(client.stream(REQUEST))).rejects.toThrow('The conversation is too long.');
     });
 
     it('explains a rate limit', async () => {
         const { client } = clientReturning(new Response('', { status: 429 }));
 
-        await expect(collect(client.stream({ messages: [] }))).rejects.toThrow('Too many requests');
+        await expect(collect(client.stream(REQUEST))).rejects.toThrow('Too many requests');
     });
 
     it('reports other HTTP errors by status', async () => {
         const { client } = clientReturning(new Response('', { status: 500 }));
 
-        await expect(collect(client.stream({ messages: [] }))).rejects.toThrow('Server error (500)');
+        await expect(collect(client.stream(REQUEST))).rejects.toThrow('Server error (500)');
     });
 });

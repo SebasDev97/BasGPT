@@ -14,8 +14,8 @@ interface ChatModel
      * implementations report failures as an error event instead of throwing.
      *
      * @param  list<ChatMessage>  $messages
-     * @param  string|null  $model  The model to use, or null for the default.
+     * @param  string  $model  The model to answer with, e.g. "qwen3.5:9b".
      * @return iterable<ChatEvent>
      */
-    public function stream(array $messages, ?string $model = null): iterable;
+    public function stream(array $messages, string $model): iterable;
 }
